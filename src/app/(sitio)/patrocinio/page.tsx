@@ -25,26 +25,32 @@ export default function Patrocinio() {
 
       <section aria-labelledby="patrocinadores" className="mt-8">
         <h2 id="patrocinadores" className="font-display font-black text-xl">Nos acompañan</h2>
-        <div className="mt-4 rounded-lg bg-ink p-4">
-          <Image
-            src="/img/patrocinadores.webp"
-            alt={`Patrocinado por ${sponsors.map((s) => s.name).join(", ")}`}
-            width={960}
-            height={220}
-            className="mx-auto w-full max-w-3xl h-auto"
-          />
-        </div>
-        <ul className="mt-4 grid gap-3 sm:grid-cols-3">
-          {sponsors.map((s) => (
-            <li key={s.name} className="rounded-lg border border-neutral-200 p-4">
-              <p className="font-semibold">{s.name}</p>
-              {s.url ? (
-                <a href={s.url} target="_blank" rel="noopener noreferrer sponsored" className="text-sm text-rojo font-semibold hover:underline">
-                  Visitar →
-                </a>
-              ) : (
-                <div className="mt-1"><Pendiente>PENDIENTE: página web o Instagram</Pendiente></div>
-              )}
+        <ul className="mt-4 grid gap-5 md:grid-cols-2">
+          {sponsors.map((sp) => (
+            <li key={sp.logo} className="rounded-lg border border-neutral-200 p-5 flex flex-col">
+              <div className="flex-1 flex items-center justify-center bg-white min-h-40">
+                <Image
+                  src={sp.logo}
+                  alt={`Logo de ${sp.brands.map((b) => b.name).join(" y ")}`}
+                  width={sp.width}
+                  height={sp.height}
+                  className="max-h-40 w-auto h-auto"
+                />
+              </div>
+              <ul className="mt-4 space-y-2 border-t border-neutral-100 pt-3">
+                {sp.brands.map((b) => (
+                  <li key={b.name} className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold">{b.name}</span>
+                    {b.url ? (
+                      <a href={b.url} target="_blank" rel="noopener noreferrer sponsored" className="text-sm text-rojo font-semibold hover:underline">
+                        Visitar →
+                      </a>
+                    ) : (
+                      <Pendiente>PENDIENTE: web o Instagram</Pendiente>
+                    )}
+                  </li>
+                ))}
+              </ul>
             </li>
           ))}
         </ul>

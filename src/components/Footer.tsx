@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { site } from "@/lib/site";
+import { site, sponsorNames } from "@/lib/site";
 import { SocialIcon } from "./SocialIcon";
 
 export function Footer() {
@@ -12,7 +12,7 @@ export function Footer() {
           <Link href="/patrocinio" aria-label="Ver patrocinadores">
           <Image
             src="/img/patrocinadores.webp"
-            alt="Patrocinado por HSF Logística de Exportación, Multiservicios González y Top Security González"
+            alt={`Patrocinado por ${sponsorNames.join(", ")}`}
             width={960}
             height={220}
             className="mx-auto w-full max-w-2xl h-auto"

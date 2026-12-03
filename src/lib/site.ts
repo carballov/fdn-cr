@@ -29,12 +29,30 @@ export const site = {
   ],
 };
 
-// Patrocinadores actuales. PENDIENTE: página web o Instagram de cada uno.
-export const sponsors: { name: string; url: string | null }[] = [
-  { name: "HSF Logística de Exportación", url: null },
-  { name: "Multiservicios González", url: null },
-  { name: "Top Security González", url: null },
+// Patrocinadores actuales. url null = PENDIENTE (página web o Instagram).
+export const sponsors: {
+  logo: string;
+  width: number;
+  height: number;
+  brands: { name: string; url: string | null }[];
+}[] = [
+  {
+    logo: "/img/patrocinadores/hsf.webp",
+    width: 800,
+    height: 444,
+    brands: [{ name: "HSF Logística de Exportación", url: null }],
+  },
+  {
+    logo: "/img/patrocinadores/gonzalez.webp",
+    width: 936,
+    height: 290,
+    brands: [
+      { name: "Multiservicios González", url: null },
+      { name: "Top Security González", url: "https://www.instagram.com/topsecuritygonzalez/" },
+    ],
+  },
 ];
+export const sponsorNames = sponsors.flatMap((s) => s.brands.map((b) => b.name));
 
 // Textos editoriales PROPUESTOS: el equipo debe revisarlos y aprobarlos.
 export const editorial = {

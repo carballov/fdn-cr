@@ -2,6 +2,19 @@ import { publicClient } from "./supabase/public";
 
 export type Category = { id: string; name: string; slug: string };
 
+export type Author = {
+  id: string;
+  slug: string;
+  name: string;
+  role: string;
+  bio: string;
+  bio_draft: boolean;
+  photo_url: string | null;
+  instagram: string;
+  sort_order: number;
+  active: boolean;
+};
+
 export type Post = {
   id: string;
   slug: string;
@@ -18,8 +31,12 @@ export type Post = {
   published_at: string | null;
   created_at: string;
   updated_at: string;
+  author_id: string | null;
   category?: Category | null;
+  writer?: Pick<Author, "id" | "slug" | "name" | "role" | "photo_url"> | null;
 };
+
+export const authorName = (p: Pick<Post, "author" | "writer">) => p.writer?.name ?? p.author;
 
 export type Video = {
   id: string;
@@ -32,8 +49,9 @@ export type Video = {
   created_at: string;
 };
 
-const LIST_FIELDS =
-  "id, slug, title, excerpt, cover_url, cover_alt, cover_credit, author, category_id, status, featured, published_at, created_at, updated_at, category:categories(id, name, slug)";
+const WRITER = "writer:authors(id, slug, name, role, photo_url)";
+const CATEGORY = "category:categories(id, name, slug)";
+const LIST_FIELDS = `id, slug, title, excerpt, cover_url, cover_alt, cover_credit, author, author_id, category_id, status, featured, published_at, created_at, updated_at, ${CATEGORY}, ${WRITER}`;
 
 // Las páginas públicas nunca deben romperse si la base no responde:
 // se registra el error y se devuelve una lista vacía.
@@ -60,7 +78,9 @@ export async function getRecentPosts(limit = 13): Promise<Post[]> {
   }
 }
 
-export async function getPosts(opts: { categoryId?: string; limit?: number } = {}): Promise<Post[]> {
+export async function getPosts(
+  opts: { categoryId?: string; authorId?: string; excludeId?: string; limit?: number } = {},
+): Promise<Post[]> {
   try {
     let q = publicClient()
       .from("posts")
@@ -70,6 +90,8 @@ export async function getPosts(opts: { categoryId?: string; limit?: number } = {
       .order("published_at", { ascending: false })
       .limit(opts.limit ?? 60);
     if (opts.categoryId) q = q.eq("category_id", opts.categoryId);
+    if (opts.authorId) q = q.eq("author_id", opts.authorId);
+    if (opts.excludeId) q = q.neq("id", opts.excludeId);
     const { data, error } = await q;
     return safe("posts", data as unknown as Post[], error, []);
   } catch (e) {
@@ -81,7 +103,7 @@ export async function getPostBySlug(slug: string): Promise<Post | null> {
   try {
     const { data, error } = await publicClient()
       .from("posts")
-      .select("*, category:categories(id, name, slug)")
+      .select(`*, ${CATEGORY}, ${WRITER}`)
       .eq("slug", slug)
       .eq("status", "published")
       .lte("published_at", new Date().toISOString())
@@ -129,5 +151,57 @@ export async function getVideos(limit = 60): Promise<Video[]> {
     return safe("videos", data as Video[], error, []);
   } catch (e) {
     return safe("videos", null, e, []);
+  }
+}
+
+// Notas relacionadas: misma categoría; si no alcanza, se completa con las más recientes.
+export async function getRelated(post: Post, limit = 3): Promise<Post[]> {
+  const same = post.category_id
+    ? await getPosts({ categoryId: post.category_id, excludeId: post.id, limit })
+    : [];
+  if (same.length >= limit) return same;
+  const recent = await getPosts({ excludeId: post.id, limit: limit + same.length });
+  const ids = new Set(same.map((p) => p.id));
+  return [...same, ...recent.filter((p) => !ids.has(p.id))].slice(0, limit);
+}
+
+export async function searchPosts(q: string): Promise<Post[]> {
+  const term = q.trim().slice(0, 100);
+  if (!term) return [];
+  try {
+    const { data, error } = await publicClient()
+      .rpc("search_posts", { q: term })
+      .select(LIST_FIELDS);
+    return safe("busqueda", data as unknown as Post[], error, []);
+  } catch (e) {
+    return safe("busqueda", null, e, []);
+  }
+}
+
+export async function getAuthors(): Promise<Author[]> {
+  try {
+    const { data, error } = await publicClient()
+      .from("authors")
+      .select("*")
+      .eq("active", true)
+      .order("sort_order")
+      .order("name");
+    return safe("autores", data as Author[], error, []);
+  } catch (e) {
+    return safe("autores", null, e, []);
+  }
+}
+
+export async function getAuthorBySlug(slug: string): Promise<Author | null> {
+  try {
+    const { data, error } = await publicClient()
+      .from("authors")
+      .select("*")
+      .eq("slug", slug)
+      .eq("active", true)
+      .maybeSingle();
+    return safe("autor", data as Author | null, error, null);
+  } catch (e) {
+    return safe("autor", null, e, null);
   }
 }

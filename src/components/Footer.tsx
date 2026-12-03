@@ -9,6 +9,7 @@ export function Footer() {
     <footer className="bg-ink text-white mt-16">
       <section aria-label="Patrocinadores" className="border-b border-white/10">
         <div className="mx-auto max-w-6xl px-4 py-6">
+          <Link href="/patrocinio" aria-label="Ver patrocinadores">
           <Image
             src="/img/patrocinadores.webp"
             alt="Patrocinado por HSF Logística de Exportación, Multiservicios González y Top Security González"
@@ -16,6 +17,7 @@ export function Footer() {
             height={220}
             className="mx-auto w-full max-w-2xl h-auto"
           />
+          </Link>
         </div>
       </section>
       <div className="mx-auto max-w-6xl px-4 py-10 grid gap-8 md:grid-cols-3">
@@ -26,7 +28,8 @@ export function Footer() {
           <p className="text-sm text-white/70 mt-1">{site.tagline}</p>
           <p className="text-sm text-white/80 mt-4">
             Fundado por{" "}
-            <Link href="/contacto#equipo" className="underline underline-offset-2">Gabriel Sarceño e Isaac Vargas</Link>
+            <Link href="/autor/gabriel-sarceno" className="underline underline-offset-2">Gabriel Sarceño</Link> e{" "}
+            <Link href="/autor/isaac-vargas" className="underline underline-offset-2">Isaac Vargas</Link>
           </p>
         </div>
         <nav aria-label="Secciones">
@@ -35,6 +38,8 @@ export function Footer() {
             <li><Link href="/articulos" className="hover:text-rojo">Publicaciones</Link></li>
             <li><Link href="/categoria/liga-tica" className="hover:text-rojo">Liga Tica</Link></li>
             <li><Link href="/videos" className="hover:text-rojo">Clips y videos</Link></li>
+            <li><Link href="/sobre" className="hover:text-rojo">Sobre FDN</Link></li>
+            <li><Link href="/patrocinio" className="hover:text-rojo">Patrocinio</Link></li>
             <li><Link href="/contacto" className="hover:text-rojo">Contacto</Link></li>
           </ul>
         </nav>

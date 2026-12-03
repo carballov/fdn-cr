@@ -8,6 +8,7 @@ export const navLinks = [
   { href: "/articulos", label: "Publicaciones" },
   { href: "/categoria/liga-tica", label: "Liga Tica" },
   { href: "/videos", label: "Videos" },
+  { href: "/sobre", label: "Sobre FDN" },
   { href: "/contacto", label: "Contacto" },
 ];
 
@@ -36,8 +37,8 @@ export function Header() {
             </span>
           </span>
         </Link>
-        <nav aria-label="Principal" className="hidden md:block">
-          <ul className="flex items-center gap-1 text-sm font-semibold">
+        <nav aria-label="Principal" className="hidden md:block ml-auto">
+          <ul className="flex items-center gap-0.5 text-sm font-semibold">
             {navLinks.map((l) => (
               <li key={l.href}>
                 <Link
@@ -50,7 +51,15 @@ export function Header() {
             ))}
           </ul>
         </nav>
-        <MobileMenu links={navLinks} />
+        <div className="flex items-center gap-1 md:-mr-2">
+          <Link href="/buscar" className="p-2 rounded hover:bg-white/10" aria-label="Buscar publicaciones">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-3.5-3.5" />
+            </svg>
+          </Link>
+          <MobileMenu links={navLinks} />
+        </div>
       </div>
     </header>
   );

@@ -5,13 +5,21 @@ import { savePost, deletePost, createCategory, type SaveState } from "../../acti
 import { RichEditor } from "./RichEditor";
 import { uploadImage } from "@/lib/upload";
 import { isoToCrLocal, slugify } from "@/lib/format";
-import type { Category, Post } from "@/lib/data";
+import type { Author, Category, Post } from "@/lib/data";
 
 const input =
   "mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2.5 text-base focus:border-rojo focus:outline-none focus:ring-2 focus:ring-rojo/30";
 const label = "text-sm font-semibold";
 
-export function PostEditor({ post, categories: initialCats }: { post: Post | null; categories: Category[] }) {
+export function PostEditor({
+  post,
+  categories: initialCats,
+  authors,
+}: {
+  post: Post | null;
+  categories: Category[];
+  authors: Pick<Author, "id" | "name" | "active">[];
+}) {
   const [state, action, pending] = useActionState<SaveState, FormData>(savePost, {});
   const [cats, setCats] = useState(initialCats);
   const [title, setTitle] = useState(post?.title ?? "");
@@ -21,8 +29,12 @@ export function PostEditor({ post, categories: initialCats }: { post: Post | nul
   const [categoryId, setCategoryId] = useState(post?.category_id ?? cats[0]?.id ?? "");
   const [coverBusy, setCoverBusy] = useState(false);
   const [coverErr, setCoverErr] = useState<string | null>(null);
+  const [postId, setPostId] = useState<string | null>(post?.id ?? null);
+  const [authorId, setAuthorId] = useState(post?.author_id ?? authors.find((a) => a.active)?.id ?? "");
+  const [autoAt, setAutoAt] = useState(0);
+  const [autoMsg, setAutoMsg] = useState<string | null>(null);
   const [lastEdit, setLastEdit] = useState(0);
-  const dirty = lastEdit > (state.ok && state.at ? state.at : 0);
+  const dirty = lastEdit > Math.max(state.ok && state.at ? state.at : 0, autoAt);
   const setDirty = (v: boolean) => { if (v) setLastEdit(Date.now()); };
   const [deleting, startDelete] = useTransition();
   const formRef = useRef<HTMLFormElement>(null);
@@ -37,6 +49,43 @@ export function PostEditor({ post, categories: initialCats }: { post: Post | nul
     window.addEventListener("beforeunload", h);
     return () => window.removeEventListener("beforeunload", h);
   }, [dirty]);
+
+  // Autoguardado de borradores cada 30 segundos (nunca toca notas publicadas).
+  const autosaving = useRef(false);
+  const live = useRef({ dirty, pending, postId });
+  useEffect(() => {
+    live.current = { dirty, pending, postId };
+  }, [dirty, pending, postId]);
+  useEffect(() => {
+    if (published) return;
+    const t = setInterval(async () => {
+      const { dirty, pending, postId } = live.current;
+      if (!dirty || pending || autosaving.current || !formRef.current) return;
+      const fd = new FormData(formRef.current);
+      if (!String(fd.get("title") ?? "").trim()) return;
+      fd.set("intent", "autosave");
+      fd.set("id", postId ?? "");
+      autosaving.current = true;
+      try {
+        const res = await savePost({}, fd);
+        if (res.ok && res.id) {
+          if (!postId) {
+            setPostId(res.id);
+            window.history.replaceState(null, "", `/admin/publicaciones/${res.id}`);
+          }
+          setAutoAt(Date.now());
+          setAutoMsg(
+            `Guardado automático ${new Intl.DateTimeFormat("es-CR", { hour: "numeric", minute: "2-digit" }).format(new Date())}`,
+          );
+        }
+      } catch {
+        setAutoMsg("Sin conexión: el borrador no se pudo guardar todavía");
+      } finally {
+        autosaving.current = false;
+      }
+    }, 30000);
+    return () => clearInterval(t);
+  }, [published]);
 
   const onCover = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -65,14 +114,14 @@ export function PostEditor({ post, categories: initialCats }: { post: Post | nul
   };
 
   const onDelete = () => {
-    if (!post) return;
+    if (!postId) return;
     if (!window.confirm("¿Eliminar esta publicación para siempre? No se puede deshacer.")) return;
-    startDelete(() => deletePost(post.id));
+    startDelete(() => deletePost(postId));
   };
 
   return (
     <form ref={formRef} action={action} onChange={() => setDirty(true)} className="space-y-5 pb-28">
-      <input type="hidden" name="id" value={post?.id ?? ""} />
+      <input type="hidden" name="id" value={postId ?? ""} />
       <input type="hidden" name="body_html" value={body} />
       <input type="hidden" name="cover_url" value={cover} />
 
@@ -127,8 +176,15 @@ export function PostEditor({ post, categories: initialCats }: { post: Post | nul
           </div>
         </div>
         <div>
-          <label htmlFor="author" className={label}>Autor</label>
-          <input id="author" value={post?.author ?? "Gabriel Sarceño"} readOnly className={`${input} bg-neutral-100 text-neutral-600`} />
+          <label htmlFor="author_id" className={label}>Autor</label>
+          <select id="author_id" name="author_id" value={authorId} onChange={(e) => setAuthorId(e.target.value)} className={input}>
+            {authors.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+                {a.active ? "" : " (inactivo)"}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
@@ -198,7 +254,7 @@ export function PostEditor({ post, categories: initialCats }: { post: Post | nul
               <input id="slug" name="slug" defaultValue={post?.slug} placeholder={slugify(title) || "se-genera-del-titulo"} className={`${input} mt-0 ml-1`} />
             </div>
           </div>
-          {post && (
+          {postId && (
             <button type="button" onClick={onDelete} disabled={deleting} className="text-sm font-semibold text-rojo underline">
               {deleting ? "Eliminando…" : "Eliminar publicación"}
             </button>
@@ -208,9 +264,12 @@ export function PostEditor({ post, categories: initialCats }: { post: Post | nul
 
       {/* Barra de acciones fija: cómoda desde el celular */}
       <div className="fixed bottom-16 md:bottom-0 inset-x-0 z-20 bg-white border-t border-neutral-200 shadow-[0_-4px_12px_rgba(0,0,0,0.06)]">
+        <p className="sm:hidden px-4 pt-1.5 text-[11px] text-neutral-500" aria-live="polite">
+          {pending ? "Guardando…" : dirty ? "Cambios sin guardar" : autoMsg ?? ""}
+        </p>
         <div className="mx-auto max-w-5xl px-4 py-3 flex items-center gap-2">
           <span className="hidden sm:inline text-xs text-neutral-500 mr-auto">
-            {pending ? "Guardando…" : dirty ? "Cambios sin guardar" : published ? "Publicada" : post ? "Borrador" : "Nueva"}
+            {pending ? "Guardando…" : dirty ? "Cambios sin guardar" : autoMsg ?? (published ? "Publicada" : postId ? "Borrador" : "Nueva")}
           </span>
           {published && post && (
             <Link href={`/articulos/${post.slug}`} target="_blank" className="px-3 py-2.5 rounded-md text-sm font-semibold border border-neutral-300">

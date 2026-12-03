@@ -3,43 +3,6 @@
 
 export const PENDIENTE = (dato: string) => `PENDIENTE: ${dato}`;
 
-export type Person = {
-  slug: string;
-  name: string;
-  role: string;
-  bio: string[];
-  bioIsDraft: boolean; // true = bio propuesta, falta aprobación
-  photo: string | null;
-  instagram: { handle: string; url: string } | null;
-};
-
-export const team: Person[] = [
-  {
-    slug: "gabriel-sarceno",
-    name: "Gabriel Sarceño",
-    role: "Fundador y periodista",
-    bio: [
-      "Estudiante avanzado de Periodismo en la Universidad Latina de Costa Rica. Fundó FDN Costa Rica en octubre de 2026 junto a Isaac Vargas.",
-      "Cubre la Liga Tica, el fútbol europeo y las selecciones. Es fanático del fútbol internacional fuera de los focos: la Liga MX, el fútbol griego y las segundas divisiones. Sus referentes en el periodismo deportivo son el Dr. García y Christian Martinoli.",
-    ],
-    bioIsDraft: true,
-    photo: null, // PENDIENTE: confirmar cuál foto es
-    instagram: { handle: "@sarceno_periodista", url: "https://www.instagram.com/sarceno_periodista/" },
-  },
-  {
-    slug: "isaac-vargas",
-    name: "Isaac Vargas",
-    role: "Cofundador y periodista",
-    bio: [
-      "Estudiante avanzado de Periodismo y cofundador de FDN Costa Rica.",
-      "Cubre la Liga Tica, el fútbol europeo y las selecciones.",
-    ],
-    bioIsDraft: true,
-    photo: null, // PENDIENTE: foto
-    instagram: { handle: "@isaac.vh_periodista", url: "https://www.instagram.com/isaac.vh_periodista/" },
-  },
-];
-
 export const site = {
   name: "FDN Costa Rica",
   shortName: "FDN",
@@ -62,9 +25,31 @@ export const site = {
     { name: "TikTok", handle: "@fdn_cr", url: "https://www.tiktok.com/@fdn_cr" },
     { name: "YouTube", handle: "@FDN_CR", url: "https://www.youtube.com/@FDN_CR" },
     { name: "X", handle: "@FDN_CR", url: "https://x.com/FDN_CR" },
-    // PENDIENTE: enlace exacto de la página de Facebook
-    { name: "Facebook", handle: "FDN Costa Rica", url: null as string | null },
+    { name: "Facebook", handle: "FDN Costa Rica", url: "https://www.facebook.com/share/1G5o7JmgjP/" as string | null },
   ],
+};
+
+// Patrocinadores actuales. PENDIENTE: página web o Instagram de cada uno.
+export const sponsors: { name: string; url: string | null }[] = [
+  { name: "HSF Logística de Exportación", url: null },
+  { name: "Multiservicios González", url: null },
+  { name: "Top Security González", url: null },
+];
+
+// Textos editoriales PROPUESTOS: el equipo debe revisarlos y aprobarlos.
+export const editorial = {
+  isDraft: true,
+  line:
+    "FDN Costa Rica es un medio digital independiente dedicado al fútbol. Combinamos tres formatos: noticias, para informar lo que pasa; análisis, para explicarlo; y debate, para abrir la conversación con nuestra audiencia. Separamos siempre la información de la opinión: las piezas de opinión y debate se identifican como tales.",
+  principles: [
+    "Verificamos los datos antes de publicar y citamos nuestras fuentes cuando es posible.",
+    "Distinguimos con claridad entre noticia, análisis y opinión.",
+    "Damos espacio a todas las aficiones y tratamos con respeto a jugadores, cuerpos técnicos, árbitros y aficionados.",
+    "No publicamos rumores como hechos. Si una información no está confirmada, lo decimos.",
+    "El contenido patrocinado se identifica como tal y no condiciona nuestra cobertura.",
+  ],
+  corrections:
+    "Si cometemos un error, lo corregimos lo antes posible y lo indicamos al final de la publicación con la fecha de la corrección. Para reportar un error, escríbanos al correo o por el formulario de contacto.",
 };
 
 export type Social = (typeof site.socials)[number];

@@ -28,7 +28,8 @@ export type SaveState = { ok?: boolean; error?: string; message?: string; id?: s
 export async function savePost(_prev: SaveState, formData: FormData): Promise<SaveState> {
   const supabase = await requireAdmin();
   const id = String(formData.get("id") ?? "") || null;
-  const intent = String(formData.get("intent") ?? "draft"); // draft | publish | unpublish
+  const intent = String(formData.get("intent") ?? "draft"); // draft | publish | unpublish | autosave
+  const author_id = String(formData.get("author_id") ?? "") || null;
   const title = String(formData.get("title") ?? "").trim();
   const excerpt = String(formData.get("excerpt") ?? "").trim();
   const body_html = cleanHtml(String(formData.get("body_html") ?? ""));
@@ -40,7 +41,7 @@ export async function savePost(_prev: SaveState, formData: FormData): Promise<Sa
   const publishedLocal = String(formData.get("published_at") ?? "").trim();
   let slug = slugify(String(formData.get("slug") ?? "") || title);
 
-  if (!title) return { error: "El título es obligatorio." };
+  if (!title) return intent === "autosave" ? {} : { error: "El título es obligatorio." };
   if (title.length > 200) return { error: "El título no puede pasar de 200 caracteres." };
   if (excerpt.length > 400) return { error: "La bajada no puede pasar de 400 caracteres." };
   if (!slug) return { error: "El título necesita al menos una letra o número." };
@@ -49,6 +50,11 @@ export async function savePost(_prev: SaveState, formData: FormData): Promise<Sa
     if (body_html.replace(/<[^>]+>/g, "").trim().length < 20)
       return { error: "Para publicar, el cuerpo debe tener contenido." };
     if (cover_url && !cover_alt) return { error: "Describa la imagen principal (texto alternativo)." };
+  }
+
+  if (intent === "autosave" && id) {
+    const { data: cur } = await supabase.from("posts").select("status").eq("id", id).maybeSingle();
+    if (cur?.status === "published") return {};
   }
 
   // Asegura un slug único.
@@ -65,11 +71,20 @@ export async function savePost(_prev: SaveState, formData: FormData): Promise<Sa
   } else if (!id) {
     status = "draft";
   }
-  if (intent === "draft" && publishedLocal) published_at = crLocalToIso(publishedLocal);
+  if ((intent === "draft" || intent === "autosave") && publishedLocal) published_at = crLocalToIso(publishedLocal);
+
+  // Nombre del autor (se guarda también como texto, por respaldo).
+  let author: string | undefined;
+  if (author_id) {
+    const { data: a } = await supabase.from("authors").select("name").eq("id", author_id).maybeSingle();
+    if (!a) return { error: "El autor elegido no existe." };
+    author = a.name;
+  }
 
   const row: Record<string, unknown> = {
-    title, slug, excerpt, body_html, cover_url, cover_alt, cover_credit, category_id, featured,
+    title, slug, excerpt, body_html, cover_url, cover_alt, cover_credit, category_id, featured, author_id,
   };
+  if (author) row.author = author;
   if (status) row.status = status;
   if (published_at !== undefined) row.published_at = published_at;
 
@@ -83,12 +98,18 @@ export async function savePost(_prev: SaveState, formData: FormData): Promise<Sa
     savedId = data.id;
   }
 
-  if (featured && savedId) {
+  if (featured && savedId && intent === "publish") {
     await supabase.from("posts").update({ featured: false }).neq("id", savedId).eq("featured", true);
+  }
+
+  if (intent === "autosave") {
+    // El autoguardado solo toca borradores: no revalida el sitio público ni redirige.
+    return { ok: true, message: "Autoguardado", id: savedId ?? undefined, at: Date.now() };
   }
 
   revalidatePublic(slug);
   revalidatePath("/admin");
+  if (author_id) revalidatePath("/autor/[slug]", "page");
 
   const message =
     intent === "publish" ? "Publicado." : intent === "unpublish" ? "Retirado: ahora es borrador." : "Borrador guardado.";
@@ -180,4 +201,44 @@ export async function deleteMessage(id: string) {
   await supabase.from("messages").delete().eq("id", id);
   revalidatePath("/admin/mensajes");
   revalidatePath("/admin", "layout");
+}
+
+// ---------- Equipo (autores) ----------
+
+export async function saveAuthor(_prev: SaveState, formData: FormData): Promise<SaveState> {
+  const supabase = await requireAdmin();
+  const id = String(formData.get("id") ?? "") || null;
+  const name = String(formData.get("name") ?? "").trim();
+  const role = String(formData.get("role") ?? "").trim();
+  const bio = String(formData.get("bio") ?? "").trim();
+  const photo_url = String(formData.get("photo_url") ?? "").trim() || null;
+  const instagram = String(formData.get("instagram") ?? "").trim().replace(/^@/, "").replace(/^https?:\/\/(www\.)?instagram\.com\//, "").replace(/\/.*$/, "");
+  const bio_draft = formData.get("bio_approved") !== "on";
+  const active = formData.get("active") === "on";
+  const sort_order = Number(formData.get("sort_order") ?? 0) || 0;
+
+  if (!name) return { error: "El nombre es obligatorio." };
+  if (bio.length > 2000) return { error: "La bio no puede pasar de 2000 caracteres." };
+  if (instagram && !/^[A-Za-z0-9._]{1,30}$/.test(instagram)) return { error: "Usuario de Instagram inválido." };
+
+  const row = { name, role, bio, photo_url, instagram, bio_draft, active, sort_order };
+  if (id) {
+    const { error } = await supabase.from("authors").update(row).eq("id", id);
+    if (error) return { error: `No se pudo guardar: ${error.message}` };
+    // Mantiene el nombre de texto de sus publicaciones al día.
+    await supabase.from("posts").update({ author: name }).eq("author_id", id);
+  } else {
+    let slug = slugify(name);
+    const { data: clash } = await supabase.from("authors").select("id").eq("slug", slug).maybeSingle();
+    if (clash) slug = `${slug}-${Date.now().toString(36).slice(-4)}`;
+    const { error } = await supabase.from("authors").insert({ ...row, slug });
+    if (error) return { error: `No se pudo guardar: ${error.message}` };
+  }
+  revalidatePath("/sobre");
+  revalidatePath("/contacto");
+  revalidatePath("/autor/[slug]", "page");
+  revalidatePublic();
+  revalidatePath("/admin/equipo");
+  if (!id) redirect(`/admin/equipo?ok=${encodeURIComponent("Persona agregada.")}`);
+  return { ok: true, message: "Cambios guardados.", at: Date.now() };
 }

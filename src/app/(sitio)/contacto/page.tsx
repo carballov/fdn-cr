@@ -1,61 +1,22 @@
 import type { Metadata } from "next";
-import Image from "next/image";
-import { site, team, PENDIENTE, type Person } from "@/lib/site";
-import { formatDate } from "@/lib/format";
+import Link from "next/link";
+import { site, PENDIENTE } from "@/lib/site";
+import { getAuthors } from "@/lib/data";
 import { SocialIcon } from "@/components/SocialIcon";
+import { TeamCard } from "@/components/TeamCard";
+import { Pendiente } from "@/components/Pendiente";
 import { ContactForm } from "./ContactForm";
 
 export const metadata: Metadata = {
   title: "Contacto y equipo",
-  description: `Contacto, redes sociales y equipo de ${site.name}: ${team.map((p) => p.name).join(" e ")}.`,
+  description: `Contacto, redes sociales y equipo de ${site.name}.`,
   alternates: { canonical: "/contacto" },
 };
 
-function Pendiente({ children }: { children: string }) {
-  return (
-    <span className="inline-block rounded bg-yellow-100 border border-yellow-300 px-2 py-0.5 text-xs font-semibold text-yellow-900">
-      {children}
-    </span>
-  );
-}
+export const revalidate = 300;
 
-function PersonCard({ p }: { p: Person }) {
-  return (
-    <article id={p.slug} className="rounded-lg border border-neutral-200 p-5 scroll-mt-24">
-      <div className="flex items-center gap-4">
-        {p.photo ? (
-          <Image src={p.photo} alt={`Foto de ${p.name}`} width={96} height={96} className="rounded-full object-cover w-24 h-24" />
-        ) : (
-          <div className="w-24 h-24 shrink-0 rounded-full bg-neutral-200 flex items-center justify-center text-center p-2">
-            <Pendiente>{PENDIENTE("foto")}</Pendiente>
-          </div>
-        )}
-        <div>
-          <h3 className="font-display font-black text-xl leading-tight">{p.name}</h3>
-          <p className="text-rojo font-semibold text-sm">{p.role}</p>
-          {p.instagram && (
-            <a
-              href={p.instagram.url}
-              target="_blank"
-              rel="noopener noreferrer me"
-              className="mt-1 inline-flex items-center gap-1.5 text-sm text-neutral-700 hover:text-rojo"
-            >
-              <SocialIcon name="Instagram" className="w-4 h-4" /> {p.instagram.handle}
-            </a>
-          )}
-        </div>
-      </div>
-      <div className="mt-4 space-y-2 text-neutral-800 text-[15px]">
-        {p.bioIsDraft && <Pendiente>PENDIENTE: bio propuesta, falta aprobación</Pendiente>}
-        {p.bio.map((t, i) => (
-          <p key={i}>{t}</p>
-        ))}
-      </div>
-    </article>
-  );
-}
-
-export default function Contacto() {
+export default async function Contacto() {
+  const authors = await getAuthors();
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "NewsMediaOrganization",
@@ -66,13 +27,7 @@ export default function Contacto() {
     email: `mailto:${site.email}`,
     telephone: site.phone,
     sameAs: site.socials.map((s) => s.url).filter(Boolean),
-    founder: team.map((p) => ({
-      "@type": "Person",
-      name: p.name,
-      jobTitle: p.role,
-      url: `${site.url}/contacto#${p.slug}`,
-      ...(p.instagram ? { sameAs: [p.instagram.url] } : {}),
-    })),
+    founder: authors.map((a) => ({ "@type": "Person", name: a.name, jobTitle: a.role, url: `${site.url}/autor/${a.slug}` })),
   };
 
   return (
@@ -83,29 +38,14 @@ export default function Contacto() {
       />
       <h1 className="rotulo text-3xl border-b-2 border-ink pb-2">Contacto y equipo</h1>
 
-      <section aria-labelledby="sobre-fdn" className="mt-8 rounded-lg bg-ink text-white p-6 md:p-8 relative overflow-hidden">
-        <div className="absolute inset-y-0 right-0 w-24 bg-rojo -skew-x-12 translate-x-10" aria-hidden="true" />
-        <div className="relative max-w-3xl">
-          <h2 id="sobre-fdn" className="rotulo text-2xl">Sobre FDN</h2>
-          <p className="mt-3 text-lg text-white/90">{site.mission}</p>
-          <dl className="mt-5 grid gap-4 sm:grid-cols-2 text-sm">
-            <div>
-              <dt className="uppercase tracking-wider text-xs text-white/60">Fundado</dt>
-              <dd className="mt-0.5 font-semibold">{formatDate(`${site.founded}T12:00:00-06:00`)}</dd>
-            </div>
-            <div>
-              <dt className="uppercase tracking-wider text-xs text-white/60">Cobertura</dt>
-              <dd className="mt-0.5 font-semibold">{site.coverage}</dd>
-            </div>
-          </dl>
+      <section aria-labelledby="equipo-t" id="equipo" className="mt-8 scroll-mt-24">
+        <div className="flex items-end justify-between gap-3">
+          <h2 id="equipo-t" className="rotulo text-2xl">Equipo</h2>
+          <Link href="/sobre" className="text-sm font-semibold text-rojo hover:underline">Sobre FDN →</Link>
         </div>
-      </section>
-
-      <section aria-labelledby="equipo" className="mt-10">
-        <h2 id="equipo" className="rotulo text-2xl">Equipo</h2>
         <div className="mt-4 grid gap-5 md:grid-cols-2">
-          {team.map((p) => (
-            <PersonCard key={p.slug} p={p} />
+          {authors.map((a) => (
+            <TeamCard key={a.id} a={a} />
           ))}
         </div>
       </section>

@@ -3,6 +3,7 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/archivo/wdth.css";
 import "@fontsource-variable/archivo/wdth-italic.css";
 import "./globals.css";
+import { SiteAnalytics } from "@/components/SiteAnalytics";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
   },
   description: site.description,
   applicationName: site.name,
-  authors: [{ name: site.author.name, url: `${site.url}/contacto` }],
+  authors: [{ name: site.name, url: `${site.url}/sobre` }],
   openGraph: {
     type: "website",
     locale: site.locale,
@@ -34,7 +35,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="es-CR" className="h-full antialiased">
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {children}
+        <SiteAnalytics />
+      </body>
     </html>
   );
 }

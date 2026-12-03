@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
+import { AuthShell } from "./AuthShell";
 import { LoginForm } from "./LoginForm";
 
 export const metadata: Metadata = {
@@ -8,20 +8,20 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function Login() {
+export default async function Login({ searchParams }: PageProps<"/admin/login">) {
+  const sp = await searchParams;
   return (
-    <main className="flex-1 flex items-center justify-center bg-ink px-4 py-10">
-      <div className="w-full max-w-sm bg-white rounded-xl p-6 shadow-xl">
-        <div className="flex flex-col items-center text-center mb-6">
-          <Image src="/img/logo-oscuro.webp" alt="" width={72} height={72} className="rounded-full" />
-          <h1 className="font-display font-black text-2xl mt-3">Panel de FDN</h1>
-          <p className="text-sm text-neutral-600">Solo para administración</p>
-        </div>
-        <LoginForm />
-        <Link href="/" className="block text-center text-sm text-neutral-600 mt-6 hover:text-rojo">
-          ← Volver al sitio
-        </Link>
+    <AuthShell title="Panel de FDN" subtitle="Solo para administración">
+      {sp.error === "enlace" && (
+        <p role="alert" className="mb-4 rounded-md bg-red-50 border border-red-200 p-3 text-sm text-rojo font-semibold">
+          El enlace venció o ya se usó. Pida uno nuevo.
+        </p>
+      )}
+      <LoginForm />
+      <div className="mt-6 flex justify-between text-sm text-neutral-600">
+        <Link href="/admin/recuperar" className="hover:text-rojo">¿Olvidó o no tiene contraseña?</Link>
+        <Link href="/" className="hover:text-rojo">Volver al sitio</Link>
       </div>
-    </main>
+    </AuthShell>
   );
 }

@@ -6,6 +6,7 @@ const items = [
   { href: "/admin", label: "Publicaciones", icon: "M4 5h16M4 10h16M4 15h10M4 20h7" },
   { href: "/admin/publicaciones/nueva", label: "Escribir", icon: "M12 5v14M5 12h14" },
   { href: "/admin/videos", label: "Videos", icon: "M4 6h11v12H4zM15 10l5-3v10l-5-3" },
+  { href: "/admin/equipo", label: "Equipo", icon: "M8 11a3 3 0 100-6 3 3 0 000 6zM2 20a6 6 0 0112 0M17 11a3 3 0 100-6M22 20a6 6 0 00-6-6" },
   { href: "/admin/mensajes", label: "Mensajes", icon: "M3 6h18v12H3zM3 6l9 7 9-7" },
 ];
 
@@ -18,7 +19,7 @@ export function AdminNav({ unread, mobile = false }: { unread: number; mobile?: 
 
   return (
     <nav aria-label="Panel">
-      <ul className={mobile ? "grid grid-cols-4" : "flex gap-1"}>
+      <ul className={mobile ? "grid grid-cols-5" : "flex gap-1"}>
         {items.map((it) => (
           <li key={it.href}>
             <Link

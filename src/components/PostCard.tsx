@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { Post } from "@/lib/data";
+import { authorName, type Post } from "@/lib/data";
 import { formatDate } from "@/lib/format";
 
 export function Cover({
@@ -45,7 +45,7 @@ export function Cover({
 export function Meta({ post }: { post: Post }) {
   return (
     <p className="text-xs text-neutral-600 mt-2">
-      Por <span className="font-semibold text-neutral-800">{post.author}</span>
+      Por <span className="font-semibold text-neutral-800">{authorName(post)}</span>
       {" · "}
       <time dateTime={post.published_at ?? undefined}>{formatDate(post.published_at)}</time>
     </p>

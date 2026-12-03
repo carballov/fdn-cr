@@ -3,11 +3,14 @@ import { PostEditor } from "../PostEditor";
 
 export default async function NuevaPublicacion() {
   const ctx = await adminClient();
-  const { data: categories } = await ctx!.supabase.from("categories").select("id, name, slug").order("name");
+  const [{ data: categories }, { data: authors }] = await Promise.all([
+    ctx!.supabase.from("categories").select("id, name, slug").order("name"),
+    ctx!.supabase.from("authors").select("id, name, active").order("sort_order"),
+  ]);
   return (
     <div>
       <h1 className="font-display font-black text-2xl mb-4">Nueva publicación</h1>
-      <PostEditor post={null} categories={categories ?? []} />
+      <PostEditor post={null} categories={categories ?? []} authors={authors ?? []} />
     </div>
   );
 }

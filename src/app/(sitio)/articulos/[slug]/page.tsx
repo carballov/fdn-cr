@@ -67,7 +67,7 @@ export default async function Articulo({ params }: PageProps<"/articulos/[slug]"
     publisher: {
       "@type": "Organization",
       name: site.name,
-      logo: { "@type": "ImageObject", url: `${site.url}/img/logo-oscuro-512.png` },
+      logo: { "@type": "ImageObject", url: `${site.url}/img/logo-oscuro-512.jpg` },
     },
   };
 

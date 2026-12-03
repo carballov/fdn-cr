@@ -12,7 +12,11 @@ export const revalidate = 300;
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const post = await getPostBySlug(slug);
-  const logo = await readFile(join(process.cwd(), "assets/og-logo.jpg"));
+  const [logo, fontBold, fontBlackItalic] = await Promise.all([
+    readFile(join(process.cwd(), "assets/og-logo.jpg")),
+    readFile(join(process.cwd(), "assets/archivo-800.woff")),
+    readFile(join(process.cwd(), "assets/archivo-900-italic.woff")),
+  ]);
   const logoSrc = `data:image/jpeg;base64,${logo.toString("base64")}`;
 
   const title = post?.title ?? "FDN Costa Rica";
@@ -40,9 +44,23 @@ export default async function Image({ params }: { params: Promise<{ slug: string
             display: "flex",
             background: post?.cover_url
               ? "linear-gradient(180deg, rgba(11,11,12,0.15) 0%, rgba(11,11,12,0.55) 45%, rgba(11,11,12,0.95) 100%)"
-              : "linear-gradient(135deg, #0b0b0c 0%, #0b0b0c 70%, #d7121f 70%)",
+              : "#0b0b0c",
           }}
         />
+        {!post?.cover_url && (
+          <div
+            style={{
+              position: "absolute",
+              top: -40,
+              bottom: -40,
+              right: -120,
+              width: 360,
+              background: "#d7121f",
+              transform: "skewX(-14deg)",
+              display: "flex",
+            }}
+          />
+        )}
         <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 14, background: "#d7121f", display: "flex" }} />
         <div
           style={{
@@ -53,13 +71,14 @@ export default async function Image({ params }: { params: Promise<{ slug: string
             width: "100%",
             padding: "48px 60px 56px",
             color: "white",
+            fontFamily: "Archivo",
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
             { }
             <img src={logoSrc} alt="" width={84} height={84} style={{ borderRadius: 84 }} />
             <div style={{ display: "flex", flexDirection: "column" }}>
-              <div style={{ display: "flex", fontSize: 34, fontWeight: 800, fontStyle: "italic" }}>
+              <div style={{ display: "flex", fontSize: 38, fontWeight: 900, fontStyle: "italic" }}>
                 FD<span style={{ color: "#d7121f" }}>N</span>&nbsp;Costa Rica
               </div>
               <div style={{ display: "flex", fontSize: 18, letterSpacing: 4, opacity: 0.75 }}>
@@ -82,12 +101,18 @@ export default async function Image({ params }: { params: Promise<{ slug: string
             >
               {category}
             </div>
-            <div style={{ display: "flex", fontSize, fontWeight: 800, lineHeight: 1.08, maxWidth: 1080 }}>{title}</div>
+            <div style={{ display: "flex", fontSize, fontWeight: 800, lineHeight: 1.08, maxWidth: post?.cover_url ? 1080 : 900 }}>{title}</div>
             {author && <div style={{ display: "flex", fontSize: 24, opacity: 0.85 }}>Por {author}</div>}
           </div>
         </div>
       </div>
     ),
-    size,
+    {
+      ...size,
+      fonts: [
+        { name: "Archivo", data: fontBold, weight: 800, style: "normal" },
+        { name: "Archivo", data: fontBlackItalic, weight: 900, style: "italic" },
+      ],
+    },
   );
 }

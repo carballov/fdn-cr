@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { site, PENDIENTE } from "@/lib/site";
+import { site, team, PENDIENTE, type Person } from "@/lib/site";
+import { formatDate } from "@/lib/format";
 import { SocialIcon } from "@/components/SocialIcon";
 import { ContactForm } from "./ContactForm";
 
 export const metadata: Metadata = {
-  title: "Contacto",
-  description: `Contacto y redes sociales de ${site.author.name}, periodista de ${site.name}.`,
+  title: "Contacto y equipo",
+  description: `Contacto, redes sociales y equipo de ${site.name}: ${team.map((p) => p.name).join(" e ")}.`,
   alternates: { canonical: "/contacto" },
 };
 
@@ -18,18 +19,60 @@ function Pendiente({ children }: { children: string }) {
   );
 }
 
+function PersonCard({ p }: { p: Person }) {
+  return (
+    <article id={p.slug} className="rounded-lg border border-neutral-200 p-5 scroll-mt-24">
+      <div className="flex items-center gap-4">
+        {p.photo ? (
+          <Image src={p.photo} alt={`Foto de ${p.name}`} width={96} height={96} className="rounded-full object-cover w-24 h-24" />
+        ) : (
+          <div className="w-24 h-24 shrink-0 rounded-full bg-neutral-200 flex items-center justify-center text-center p-2">
+            <Pendiente>{PENDIENTE("foto")}</Pendiente>
+          </div>
+        )}
+        <div>
+          <h3 className="font-display font-black text-xl leading-tight">{p.name}</h3>
+          <p className="text-rojo font-semibold text-sm">{p.role}</p>
+          {p.instagram && (
+            <a
+              href={p.instagram.url}
+              target="_blank"
+              rel="noopener noreferrer me"
+              className="mt-1 inline-flex items-center gap-1.5 text-sm text-neutral-700 hover:text-rojo"
+            >
+              <SocialIcon name="Instagram" className="w-4 h-4" /> {p.instagram.handle}
+            </a>
+          )}
+        </div>
+      </div>
+      <div className="mt-4 space-y-2 text-neutral-800 text-[15px]">
+        {p.bioIsDraft && <Pendiente>PENDIENTE: bio propuesta, falta aprobación</Pendiente>}
+        {p.bio.map((t, i) => (
+          <p key={i}>{t}</p>
+        ))}
+      </div>
+    </article>
+  );
+}
+
 export default function Contacto() {
-  const a = site.author;
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "Person",
-    name: a.fullName,
-    alternateName: a.name,
-    jobTitle: a.role,
-    worksFor: { "@type": "Organization", name: site.name, url: site.url },
-    url: `${site.url}/contacto`,
-    ...(a.email ? { email: `mailto:${a.email}` } : {}),
+    "@type": "NewsMediaOrganization",
+    name: site.name,
+    url: site.url,
+    logo: `${site.url}/img/logo-oscuro-512.jpg`,
+    foundingDate: site.founded,
+    email: `mailto:${site.email}`,
+    telephone: site.phone,
     sameAs: site.socials.map((s) => s.url).filter(Boolean),
+    founder: team.map((p) => ({
+      "@type": "Person",
+      name: p.name,
+      jobTitle: p.role,
+      url: `${site.url}/contacto#${p.slug}`,
+      ...(p.instagram ? { sameAs: [p.instagram.url] } : {}),
+    })),
   };
 
   return (
@@ -38,55 +81,57 @@ export default function Contacto() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
-      <h1 className="rotulo text-3xl border-b-2 border-ink pb-2">Contacto</h1>
+      <h1 className="rotulo text-3xl border-b-2 border-ink pb-2">Contacto y equipo</h1>
 
-      <div className="mt-8 grid gap-10 md:grid-cols-5">
-        <section aria-labelledby="sobre" className="md:col-span-2">
-          <div className="flex items-center gap-4">
-            {a.photo ? (
-              <Image src={a.photo} alt={`Foto de ${a.name}`} width={112} height={112} className="rounded-full object-cover w-28 h-28" />
-            ) : (
-              <div className="w-28 h-28 rounded-full bg-neutral-200 flex items-center justify-center text-center p-2">
-                <Pendiente>{PENDIENTE("foto")}</Pendiente>
-              </div>
-            )}
+      <section aria-labelledby="sobre-fdn" className="mt-8 rounded-lg bg-ink text-white p-6 md:p-8 relative overflow-hidden">
+        <div className="absolute inset-y-0 right-0 w-24 bg-rojo -skew-x-12 translate-x-10" aria-hidden="true" />
+        <div className="relative max-w-3xl">
+          <h2 id="sobre-fdn" className="rotulo text-2xl">Sobre FDN</h2>
+          <p className="mt-3 text-lg text-white/90">{site.mission}</p>
+          <dl className="mt-5 grid gap-4 sm:grid-cols-2 text-sm">
             <div>
-              <h2 id="sobre" className="font-display font-black text-2xl leading-tight">{a.name}</h2>
-              <p className="text-rojo font-semibold">{a.role} · {site.name}</p>
+              <dt className="uppercase tracking-wider text-xs text-white/60">Fundado</dt>
+              <dd className="mt-0.5 font-semibold">{formatDate(`${site.founded}T12:00:00-06:00`)}</dd>
             </div>
-          </div>
+            <div>
+              <dt className="uppercase tracking-wider text-xs text-white/60">Cobertura</dt>
+              <dd className="mt-0.5 font-semibold">{site.coverage}</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
 
-          <div className="mt-5 space-y-3 text-neutral-800">
-            {a.bioIsDraft && <Pendiente>PENDIENTE: bio propuesta, falta aprobación</Pendiente>}
-            {a.bio.map((p, i) => (
-              <p key={i}>{p}</p>
-            ))}
-          </div>
+      <section aria-labelledby="equipo" className="mt-10">
+        <h2 id="equipo" className="rotulo text-2xl">Equipo</h2>
+        <div className="mt-4 grid gap-5 md:grid-cols-2">
+          {team.map((p) => (
+            <PersonCard key={p.slug} p={p} />
+          ))}
+        </div>
+      </section>
 
-          <dl className="mt-6 space-y-3 text-sm">
+      <div className="mt-10 grid gap-10 md:grid-cols-5">
+        <section aria-labelledby="datos" className="md:col-span-2">
+          <h2 id="datos" className="rotulo text-2xl">Datos de contacto</h2>
+          <dl className="mt-4 space-y-4 text-sm">
             <div>
               <dt className="font-semibold text-neutral-500 uppercase tracking-wider text-xs">Correo</dt>
               <dd className="mt-0.5">
-                {a.email ? (
-                  <a href={`mailto:${a.email}`} className="text-rojo font-semibold hover:underline">{a.email}</a>
-                ) : (
-                  <Pendiente>{PENDIENTE("correo de contacto")}</Pendiente>
-                )}
+                <a href={`mailto:${site.email}`} className="text-rojo font-semibold hover:underline break-all">{site.email}</a>
               </dd>
             </div>
             <div>
-              <dt className="font-semibold text-neutral-500 uppercase tracking-wider text-xs">Teléfono / WhatsApp</dt>
-              <dd className="mt-0.5">
-                {a.phone ? (
-                  <a href={`tel:${a.phone.replace(/\s/g, "")}`} className="text-rojo font-semibold hover:underline">{a.phone}</a>
-                ) : (
-                  <Pendiente>{PENDIENTE("teléfono / WhatsApp")}</Pendiente>
-                )}
+              <dt className="font-semibold text-neutral-500 uppercase tracking-wider text-xs">Teléfono y WhatsApp</dt>
+              <dd className="mt-0.5 flex flex-wrap gap-x-4 gap-y-1">
+                <a href={`tel:${site.phone.replace(/\s/g, "")}`} className="text-rojo font-semibold hover:underline">{site.phone}</a>
+                <a href={`https://wa.me/${site.whatsapp}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-green-700 hover:underline">
+                  Escribir por WhatsApp
+                </a>
               </dd>
             </div>
           </dl>
 
-          <h3 className="mt-8 font-semibold text-neutral-500 uppercase tracking-wider text-xs">Redes sociales</h3>
+          <h3 className="mt-8 font-semibold text-neutral-500 uppercase tracking-wider text-xs">Redes de FDN</h3>
           <ul className="mt-3 space-y-2">
             {site.socials.map((s) => (
               <li key={s.name}>

@@ -45,7 +45,7 @@ export default async function Portada() {
             Aquí encontrará noticias, análisis y debate sobre la Liga Tica. Mientras tanto, síganos en redes sociales.
           </p>
           <Link href="/contacto" className="relative inline-block mt-6 bg-rojo hover:bg-rojo-oscuro px-5 py-3 rounded font-semibold">
-            Conocer al autor
+            Conocer al equipo
           </Link>
         </section>
       )}

@@ -25,7 +25,8 @@ export function Footer() {
           </p>
           <p className="text-sm text-white/70 mt-1">{site.tagline}</p>
           <p className="text-sm text-white/80 mt-4">
-            Redacción: <Link href="/contacto" className="underline underline-offset-2">{site.author.name}</Link>
+            Fundado por{" "}
+            <Link href="/contacto#equipo" className="underline underline-offset-2">Gabriel Sarceño e Isaac Vargas</Link>
           </p>
         </div>
         <nav aria-label="Secciones">

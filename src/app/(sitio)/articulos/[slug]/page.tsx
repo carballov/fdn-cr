@@ -5,7 +5,7 @@ import { getPostBySlug } from "@/lib/data";
 import { Cover } from "@/components/PostCard";
 import { formatDate, readingMinutes } from "@/lib/format";
 import { cleanHtml, htmlToText } from "@/lib/sanitize";
-import { site } from "@/lib/site";
+import { site, team } from "@/lib/site";
 
 export const revalidate = 300;
 
@@ -49,6 +49,7 @@ export default async function Articulo({ params }: PageProps<"/articulos/[slug]"
   if (!post) notFound();
 
   const body = cleanHtml(post.body_html);
+  const authorHref = `/contacto#${team.find((t) => t.name === post.author)?.slug ?? "equipo"}`;
   const updated =
     post.published_at && new Date(post.updated_at).getTime() - new Date(post.published_at).getTime() > 60 * 60 * 1000;
 
@@ -63,7 +64,7 @@ export default async function Articulo({ params }: PageProps<"/articulos/[slug]"
     articleSection: post.category?.name,
     inLanguage: "es-CR",
     mainEntityOfPage: `${site.url}/articulos/${post.slug}`,
-    author: { "@type": "Person", name: post.author, url: `${site.url}/contacto` },
+    author: { "@type": "Person", name: post.author, url: `${site.url}${authorHref}` },
     publisher: {
       "@type": "Organization",
       name: site.name,
@@ -91,7 +92,7 @@ export default async function Articulo({ params }: PageProps<"/articulos/[slug]"
         <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-neutral-600 border-y border-neutral-200 py-3">
           <span>
             Por{" "}
-            <Link href="/contacto" rel="author" className="font-semibold text-ink hover:text-rojo">
+            <Link href={authorHref} rel="author" className="font-semibold text-ink hover:text-rojo">
               {post.author}
             </Link>
           </span>
@@ -130,7 +131,7 @@ export default async function Articulo({ params }: PageProps<"/articulos/[slug]"
       <footer className="mt-12 border-t-2 border-ink pt-6">
         <p className="text-sm text-neutral-600">
           Escrito por{" "}
-          <Link href="/contacto" className="font-semibold text-ink hover:text-rojo">
+          <Link href={authorHref} className="font-semibold text-ink hover:text-rojo">
             {post.author}
           </Link>{" "}
           para {site.name}.

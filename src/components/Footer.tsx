@@ -1,0 +1,68 @@
+import Image from "next/image";
+import Link from "next/link";
+import { site } from "@/lib/site";
+import { SocialIcon } from "./SocialIcon";
+
+export function Footer() {
+  const year = new Date().getFullYear();
+  return (
+    <footer className="bg-ink text-white mt-16">
+      <section aria-label="Patrocinadores" className="border-b border-white/10">
+        <div className="mx-auto max-w-6xl px-4 py-6">
+          <Image
+            src="/img/patrocinadores.webp"
+            alt="Patrocinado por HSF Logística de Exportación, Multiservicios González y Top Security González"
+            width={960}
+            height={220}
+            className="mx-auto w-full max-w-2xl h-auto"
+          />
+        </div>
+      </section>
+      <div className="mx-auto max-w-6xl px-4 py-10 grid gap-8 md:grid-cols-3">
+        <div>
+          <p className="font-display font-black italic text-2xl">
+            FD<span className="text-rojo">N</span> Costa Rica
+          </p>
+          <p className="text-sm text-white/70 mt-1">{site.tagline}</p>
+          <p className="text-sm text-white/80 mt-4">
+            Redacción: <Link href="/contacto" className="underline underline-offset-2">{site.author.name}</Link>
+          </p>
+        </div>
+        <nav aria-label="Secciones">
+          <h2 className="text-xs uppercase tracking-widest text-white/60 mb-3">Secciones</h2>
+          <ul className="space-y-2 text-sm">
+            <li><Link href="/articulos" className="hover:text-rojo">Publicaciones</Link></li>
+            <li><Link href="/categoria/liga-tica" className="hover:text-rojo">Liga Tica</Link></li>
+            <li><Link href="/videos" className="hover:text-rojo">Clips y videos</Link></li>
+            <li><Link href="/contacto" className="hover:text-rojo">Contacto</Link></li>
+          </ul>
+        </nav>
+        <div>
+          <h2 className="text-xs uppercase tracking-widest text-white/60 mb-3">Síguenos</h2>
+          <ul className="flex flex-wrap gap-2">
+            {site.socials.map((s) =>
+              s.url ? (
+                <li key={s.name}>
+                  <a
+                    href={s.url}
+                    target="_blank"
+                    rel="noopener noreferrer me"
+                    className="flex items-center justify-center w-10 h-10 rounded-full bg-white/10 hover:bg-rojo transition-colors"
+                  >
+                    <SocialIcon name={s.name} />
+                    <span className="sr-only">{s.name} {s.handle}</span>
+                  </a>
+                </li>
+              ) : null,
+            )}
+          </ul>
+        </div>
+      </div>
+      <div className="border-t border-white/10">
+        <p className="mx-auto max-w-6xl px-4 py-4 text-xs text-white/60">
+          © {year} {site.name}. Todos los derechos reservados.
+        </p>
+      </div>
+    </footer>
+  );
+}

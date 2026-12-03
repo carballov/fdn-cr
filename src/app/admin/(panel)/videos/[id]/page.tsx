@@ -1,0 +1,20 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { adminClient } from "@/lib/supabase/server";
+import type { Video } from "@/lib/data";
+import { VideoForm } from "../VideoForm";
+
+export default async function EditarVideo({ params }: PageProps<"/admin/videos/[id]">) {
+  const { id } = await params;
+  if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
+  const ctx = await adminClient();
+  const { data } = await ctx!.supabase.from("videos").select("*").eq("id", id).maybeSingle();
+  if (!data) notFound();
+  return (
+    <div>
+      <Link href="/admin/videos" className="text-sm font-semibold text-rojo">← Videos</Link>
+      <h1 className="font-display font-black text-2xl my-4">Editar video</h1>
+      <VideoForm video={data as Video} />
+    </div>
+  );
+}

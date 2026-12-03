@@ -1,0 +1,236 @@
+"use client";
+import Link from "next/link";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { savePost, deletePost, createCategory, type SaveState } from "../../actions";
+import { RichEditor } from "./RichEditor";
+import { uploadImage } from "@/lib/upload";
+import { isoToCrLocal, slugify } from "@/lib/format";
+import type { Category, Post } from "@/lib/data";
+
+const input =
+  "mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2.5 text-base focus:border-rojo focus:outline-none focus:ring-2 focus:ring-rojo/30";
+const label = "text-sm font-semibold";
+
+export function PostEditor({ post, categories: initialCats }: { post: Post | null; categories: Category[] }) {
+  const [state, action, pending] = useActionState<SaveState, FormData>(savePost, {});
+  const [cats, setCats] = useState(initialCats);
+  const [title, setTitle] = useState(post?.title ?? "");
+  const [excerpt, setExcerpt] = useState(post?.excerpt ?? "");
+  const [body, setBody] = useState(post?.body_html ?? "");
+  const [cover, setCover] = useState(post?.cover_url ?? "");
+  const [categoryId, setCategoryId] = useState(post?.category_id ?? cats[0]?.id ?? "");
+  const [coverBusy, setCoverBusy] = useState(false);
+  const [coverErr, setCoverErr] = useState<string | null>(null);
+  const [lastEdit, setLastEdit] = useState(0);
+  const dirty = lastEdit > (state.ok && state.at ? state.at : 0);
+  const setDirty = (v: boolean) => { if (v) setLastEdit(Date.now()); };
+  const [deleting, startDelete] = useTransition();
+  const formRef = useRef<HTMLFormElement>(null);
+
+  const published = post?.status === "published";
+
+  // Aviso al salir con cambios sin guardar.
+  useEffect(() => {
+    const h = (e: BeforeUnloadEvent) => {
+      if (dirty) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", h);
+    return () => window.removeEventListener("beforeunload", h);
+  }, [dirty]);
+
+  const onCover = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    setCoverErr(null);
+    setCoverBusy(true);
+    try {
+      setCover(await uploadImage(f));
+      setDirty(true);
+    } catch (err) {
+      setCoverErr((err as Error).message);
+    } finally {
+      setCoverBusy(false);
+    }
+  };
+
+  const onNewCategory = async () => {
+    const name = window.prompt("Nombre de la nueva categoría:");
+    if (!name) return;
+    const res = await createCategory(name);
+    if (res.error || !res.id) return alert(res.error ?? "No se pudo crear.");
+    if (!cats.find((c) => c.id === res.id)) setCats([...cats, { id: res.id, name: res.name!, slug: slugify(res.name!) }]);
+    setCategoryId(res.id);
+    setDirty(true);
+  };
+
+  const onDelete = () => {
+    if (!post) return;
+    if (!window.confirm("¿Eliminar esta publicación para siempre? No se puede deshacer.")) return;
+    startDelete(() => deletePost(post.id));
+  };
+
+  return (
+    <form ref={formRef} action={action} onChange={() => setDirty(true)} className="space-y-5 pb-28">
+      <input type="hidden" name="id" value={post?.id ?? ""} />
+      <input type="hidden" name="body_html" value={body} />
+      <input type="hidden" name="cover_url" value={cover} />
+
+      {state.error && (
+        <p role="alert" className="rounded-md bg-red-50 border border-red-200 px-4 py-3 text-sm font-semibold text-rojo">
+          {state.error}
+        </p>
+      )}
+      {state.ok && state.message && (
+        <p role="status" className="rounded-md bg-green-100 border border-green-300 px-4 py-3 text-sm font-semibold text-green-900">
+          {state.message}
+        </p>
+      )}
+
+      <div>
+        <label htmlFor="title" className={label}>Título</label>
+        <input
+          id="title" name="title" required maxLength={200} value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          className={`${input} font-display font-bold text-xl`}
+          placeholder="Título de la publicación"
+        />
+      </div>
+
+      <div>
+        <label htmlFor="excerpt" className={label}>
+          Bajada o resumen <span className="font-normal text-neutral-500">({excerpt.length}/400)</span>
+        </label>
+        <textarea
+          id="excerpt" name="excerpt" rows={3} maxLength={400} value={excerpt}
+          onChange={(e) => setExcerpt(e.target.value)} className={input}
+          placeholder="Una o dos frases que resuman la nota. También se usa al compartir en redes."
+        />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="category_id" className={label}>Categoría</label>
+          <div className="flex gap-2">
+            <select
+              id="category_id" name="category_id" value={categoryId}
+              onChange={(e) => setCategoryId(e.target.value)} className={input}
+            >
+              <option value="">Sin categoría</option>
+              {cats.map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </select>
+            <button type="button" onClick={onNewCategory} className="mt-1 shrink-0 px-3 rounded-md border border-neutral-300 bg-white text-sm font-semibold hover:border-rojo">
+              + Nueva
+            </button>
+          </div>
+        </div>
+        <div>
+          <label htmlFor="author" className={label}>Autor</label>
+          <input id="author" value={post?.author ?? "Gabriel Sarceño"} readOnly className={`${input} bg-neutral-100 text-neutral-600`} />
+        </div>
+      </div>
+
+      <fieldset className="rounded-md border border-neutral-300 bg-white p-4">
+        <legend className={`${label} px-1`}>Imagen principal</legend>
+        {cover ? (
+          <div className="space-y-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={cover} alt="Vista previa de la imagen principal" className="w-full max-h-72 object-cover rounded-md" />
+            <div className="flex gap-2">
+              <label className="cursor-pointer px-3 py-2 rounded-md border border-neutral-300 text-sm font-semibold hover:border-rojo">
+                Cambiar
+                <input type="file" accept="image/*" className="sr-only" onChange={onCover} />
+              </label>
+              <button type="button" onClick={() => { setCover(""); setDirty(true); }} className="px-3 py-2 rounded-md text-sm font-semibold text-rojo">
+                Quitar
+              </button>
+            </div>
+          </div>
+        ) : (
+          <label className="flex flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed border-neutral-300 py-8 cursor-pointer hover:border-rojo text-center">
+            <span className="font-semibold">{coverBusy ? "Subiendo…" : "Tomar o elegir foto"}</span>
+            <span className="text-xs text-neutral-500">Se comprime automáticamente</span>
+            <input type="file" accept="image/*" className="sr-only" onChange={onCover} disabled={coverBusy} />
+          </label>
+        )}
+        {coverErr && <p role="alert" className="text-sm text-rojo mt-2">{coverErr}</p>}
+        <div className="grid gap-3 sm:grid-cols-2 mt-3">
+          <div>
+            <label htmlFor="cover_alt" className={label}>Descripción de la imagen</label>
+            <input id="cover_alt" name="cover_alt" defaultValue={post?.cover_alt} maxLength={300} className={input} placeholder="Qué se ve en la foto" />
+          </div>
+          <div>
+            <label htmlFor="cover_credit" className={label}>Crédito</label>
+            <input id="cover_credit" name="cover_credit" defaultValue={post?.cover_credit} maxLength={200} className={input} placeholder="Ej.: Unsplash / Nombre del fotógrafo" />
+          </div>
+        </div>
+      </fieldset>
+
+      <div>
+        <span className={label} id="cuerpo-label">Cuerpo</span>
+        <div className="mt-1" aria-labelledby="cuerpo-label">
+          <RichEditor initialHtml={post?.body_html ?? ""} onChange={(h) => { setBody(h); setDirty(true); }} />
+        </div>
+      </div>
+
+      <details className="rounded-md border border-neutral-300 bg-white p-4">
+        <summary className="font-semibold cursor-pointer">Opciones</summary>
+        <div className="mt-4 space-y-4">
+          <label className="flex items-center gap-3">
+            <input type="checkbox" name="featured" defaultChecked={post?.featured} className="w-5 h-5 accent-rojo" />
+            <span>Destacar en la portada <span className="text-neutral-500 text-sm">(reemplaza a la destacada actual)</span></span>
+          </label>
+          <div>
+            <label htmlFor="published_at" className={label}>Fecha de publicación (hora de Costa Rica)</label>
+            <input
+              id="published_at" name="published_at" type="datetime-local"
+              defaultValue={post?.published_at ? isoToCrLocal(post.published_at) : ""}
+              className={input}
+            />
+            <p className="text-xs text-neutral-500 mt-1">Déjela vacía para usar el momento en que se publica. Una fecha futura programa la nota.</p>
+          </div>
+          <div>
+            <label htmlFor="slug" className={label}>Dirección web</label>
+            <div className="flex items-center mt-1 text-sm text-neutral-500">
+              <span className="shrink-0">/articulos/</span>
+              <input id="slug" name="slug" defaultValue={post?.slug} placeholder={slugify(title) || "se-genera-del-titulo"} className={`${input} mt-0 ml-1`} />
+            </div>
+          </div>
+          {post && (
+            <button type="button" onClick={onDelete} disabled={deleting} className="text-sm font-semibold text-rojo underline">
+              {deleting ? "Eliminando…" : "Eliminar publicación"}
+            </button>
+          )}
+        </div>
+      </details>
+
+      {/* Barra de acciones fija: cómoda desde el celular */}
+      <div className="fixed bottom-16 md:bottom-0 inset-x-0 z-20 bg-white border-t border-neutral-200 shadow-[0_-4px_12px_rgba(0,0,0,0.06)]">
+        <div className="mx-auto max-w-5xl px-4 py-3 flex items-center gap-2">
+          <span className="hidden sm:inline text-xs text-neutral-500 mr-auto">
+            {pending ? "Guardando…" : dirty ? "Cambios sin guardar" : published ? "Publicada" : post ? "Borrador" : "Nueva"}
+          </span>
+          {published && post && (
+            <Link href={`/articulos/${post.slug}`} target="_blank" className="px-3 py-2.5 rounded-md text-sm font-semibold border border-neutral-300">
+              Ver
+            </Link>
+          )}
+          {published ? (
+            <button type="submit" name="intent" value="unpublish" disabled={pending} className="px-3 py-2.5 rounded-md text-sm font-semibold border border-neutral-300 disabled:opacity-50">
+              Retirar
+            </button>
+          ) : (
+            <button type="submit" name="intent" value="draft" disabled={pending} className="flex-1 sm:flex-none px-4 py-2.5 rounded-md text-sm font-semibold border border-neutral-300 disabled:opacity-50">
+              Guardar borrador
+            </button>
+          )}
+          <button type="submit" name="intent" value="publish" disabled={pending} className="flex-1 sm:flex-none px-5 py-2.5 rounded-md text-sm font-semibold bg-rojo text-white hover:bg-rojo-oscuro disabled:opacity-50">
+            {pending ? "Guardando…" : published ? "Actualizar" : "Publicar"}
+          </button>
+        </div>
+      </div>
+    </form>
+  );
+}

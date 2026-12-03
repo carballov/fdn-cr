@@ -42,7 +42,7 @@ export default async function Portada() {
           <div className="absolute inset-y-0 right-0 w-1/4 bg-rojo -skew-x-12 translate-x-10" aria-hidden="true" />
           <p className="relative rotulo text-2xl md:text-4xl">Muy pronto</p>
           <p className="relative mt-3 max-w-xl text-white/80">
-            Aquí vas a encontrar noticias, análisis y debate sobre la Liga Tica. Mientras tanto, síganos en redes sociales.
+            Aquí encontrará noticias, análisis y debate sobre la Liga Tica. Mientras tanto, síganos en redes sociales.
           </p>
           <Link href="/contacto" className="relative inline-block mt-6 bg-rojo hover:bg-rojo-oscuro px-5 py-3 rounded font-semibold">
             Conocer al autor

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { adminClient } from "@/lib/supabase/server";
+import { requireAdminPage } from "@/lib/supabase/server";
 import { ArticleView } from "@/components/ArticleView";
 import type { Poll, Post } from "@/lib/data";
 
@@ -8,15 +8,15 @@ import type { Poll, Post } from "@/lib/data";
 export default async function VistaPrevia({ params }: PageProps<"/admin/vista-previa/[id]">) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const ctx = await adminClient();
+  const ctx = await requireAdminPage();
   const [{ data: post }, { data: poll }, { data: stadiums }] = await Promise.all([
-    ctx!.supabase
+    ctx.supabase
       .from("posts")
       .select("*, category:categories(id, name, slug), writer:authors(id, slug, name, role, photo_url)")
       .eq("id", id)
       .maybeSingle(),
-    ctx!.supabase.from("polls").select("id, post_id, question, options").eq("post_id", id).maybeSingle(),
-    ctx!.supabase.from("stadiums").select("id, slug, name"),
+    ctx.supabase.from("polls").select("id, post_id, question, options").eq("post_id", id).maybeSingle(),
+    ctx.supabase.from("stadiums").select("id, slug, name"),
   ]);
   if (!post) notFound();
   const p = { ...(post as Post), published_at: (post as Post).published_at ?? new Date().toISOString() };

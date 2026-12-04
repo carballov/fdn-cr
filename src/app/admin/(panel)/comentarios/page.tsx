@@ -1,10 +1,10 @@
 import { getPendingComments } from "@/lib/data";
-import { adminClient } from "@/lib/supabase/server";
+import { requireAdminPage } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/format";
 import { CommentActions } from "./CommentActions";
 
 export default async function Comentarios() {
-  const comments = await getPendingComments(await adminClient());
+  const comments = await getPendingComments(await requireAdminPage());
   return (
     <div>
       <h1 className="font-display font-black text-2xl mb-1">Comentarios por revisar</h1>

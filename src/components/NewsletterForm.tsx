@@ -1,18 +1,23 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { Turnstile } from "@/components/Turnstile";
 import { subscribe, type SubState } from "@/app/(sitio)/boletin/actions";
 
 export function NewsletterForm({ dark = false }: { dark?: boolean }) {
   const [state, action, pending] = useActionState<SubState, FormData>(subscribe, {});
+  // El verificador anti-bots se carga solo cuando la persona empieza a usar el formulario.
+  const [active, setActive] = useState(false);
   if (state.ok) {
     return (
       <p role="status" className={`text-sm font-semibold ${dark ? "text-white" : "text-green-800"}`}>
-        ¡Listo! Le enviaremos el resumen semanal de FDN.
+        {state.pending
+          ? "¡Casi listo! Le enviamos un correo: abra el enlace para confirmar la suscripción (revise también spam)."
+          : "¡Listo! Le enviaremos el resumen semanal de FDN."}
       </p>
     );
   }
   return (
-    <form action={action} className="relative w-full min-w-0">
+    <form action={action} onFocusCapture={() => setActive(true)} className="relative w-full min-w-0">
       <label htmlFor={dark ? "nl-email-f" : "nl-email"} className="sr-only">Correo electrónico</label>
       <div className="flex w-full min-w-0 gap-2">
         <input
@@ -33,6 +38,7 @@ export function NewsletterForm({ dark = false }: { dark?: boolean }) {
       <div aria-hidden="true" className="absolute -left-[9999px]">
         <input name="website" tabIndex={-1} autoComplete="off" />
       </div>
+      {active && <Turnstile resetKey={state} theme={dark ? "dark" : "light"} />}
       {state.error && <p role="alert" className="mt-2 text-sm text-red-400 font-semibold">{state.error}</p>}
     </form>
   );

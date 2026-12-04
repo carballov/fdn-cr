@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { adminClient } from "@/lib/supabase/server";
+import { requireAdminPage } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/format";
 import { Flash } from "./Flash";
 
@@ -9,10 +9,10 @@ function daysAgoIso(n: number) {
 }
 
 export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
-  const ctx = await adminClient();
+  const ctx = await requireAdminPage();
   const sp = await searchParams;
   const filter = sp.ver === "borradores" ? "draft" : sp.ver === "publicadas" ? "published" : null;
-  let q = ctx!.supabase
+  let q = ctx.supabase
     .from("posts")
     .select("id, title, slug, status, featured, published_at, updated_at, category:categories(name)")
     .order("updated_at", { ascending: false })
@@ -21,7 +21,7 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
   const since7 = daysAgoIso(7);
   const [{ data: posts, error }, { data: views }] = await Promise.all([
     q,
-    ctx!.supabase.from("post_views").select("post_id, day, views").limit(10000),
+    ctx.supabase.from("post_views").select("post_id, day, views").limit(10000),
   ]);
   // 16. Visitas por publicación (propias, sin cookies)
   const total = new Map<string, number>();
@@ -79,7 +79,7 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
           </Link>
         ))}
       </nav>
-      {error && <p className="mt-4 text-rojo">Error al cargar: {error.message}</p>}
+      {error && <p className="mt-4 text-rojo">No se pudieron cargar las publicaciones. Recargue la página.</p>}
       {posts && posts.length === 0 ? (
         <div className="mt-8 rounded-lg bg-white p-8 text-center">
           <p className="text-neutral-600">Todavía no hay publicaciones aquí.</p>

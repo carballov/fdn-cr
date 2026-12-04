@@ -7,10 +7,14 @@ export type Embed =
 
 export function detectPlatform(url: string): Platform | null {
   try {
-    const host = new URL(url).hostname.replace(/^www\./, "").replace(/^m\./, "");
-    if (host === "youtu.be" || host.endsWith("youtube.com")) return "youtube";
-    if (host.endsWith("tiktok.com")) return "tiktok";
-    if (host.endsWith("instagram.com")) return "instagram";
+    const u = new URL(url);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    const host = u.hostname.toLowerCase();
+    // Dominio exacto o subdominio real (".youtube.com"); evita "evilyoutube.com".
+    const is = (d: string) => host === d || host.endsWith(`.${d}`);
+    if (is("youtu.be") || is("youtube.com")) return "youtube";
+    if (is("tiktok.com")) return "tiktok";
+    if (is("instagram.com")) return "instagram";
     return null;
   } catch {
     return null;
@@ -24,7 +28,7 @@ export function toEmbed(platform: Platform, url: string): Embed {
     if (platform === "youtube") {
       let id = "";
       let vertical = false;
-      if (u.hostname.includes("youtu.be")) id = u.pathname.slice(1);
+      if (u.hostname === "youtu.be" || u.hostname.endsWith(".youtu.be")) id = u.pathname.slice(1);
       else if (u.pathname.startsWith("/shorts/")) {
         id = u.pathname.split("/")[2];
         vertical = true;

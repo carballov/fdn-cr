@@ -1,13 +1,13 @@
-import { adminClient } from "@/lib/supabase/server";
+import { requireAdminPage } from "@/lib/supabase/server";
 import { PostEditor } from "../PostEditor";
 
 export default async function NuevaPublicacion() {
-  const ctx = await adminClient();
+  const ctx = await requireAdminPage();
   const [{ data: categories }, { data: authors }, { data: stadiums }, { data: tags }] = await Promise.all([
-    ctx!.supabase.from("categories").select("id, name, slug").order("name"),
-    ctx!.supabase.from("authors").select("id, name, active").order("sort_order"),
-    ctx!.supabase.from("stadiums").select("id, name").order("name"),
-    ctx!.supabase.from("tags").select("id, name, kind").order("name"),
+    ctx.supabase.from("categories").select("id, name, slug").order("name"),
+    ctx.supabase.from("authors").select("id, name, active").order("sort_order"),
+    ctx.supabase.from("stadiums").select("id, name").order("name"),
+    ctx.supabase.from("tags").select("id, name, kind").order("name"),
   ]);
   return (
     <div>

@@ -1,11 +1,19 @@
+import { timingSafeEqual } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { publicClient } from "@/lib/supabase/public";
+import { writeClient } from "@/lib/supabase/service";
 
 // 24. Importa automáticamente los videos nuevos del canal de YouTube de FDN.
 // Vercel Cron llama a esta ruta una vez al día con el token CRON_SECRET.
+// Comparación en tiempo constante (no revela por tiempo cuántos caracteres acertó).
+function sameSecret(given: string, expected: string): boolean {
+  const a = Buffer.from(given);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
-  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
+  if (!secret || !sameSecret(request.headers.get("authorization") ?? "", `Bearer ${secret}`)) {
     return new Response("No autorizado", { status: 401 });
   }
   const channel = process.env.YOUTUBE_CHANNEL_ID;
@@ -30,11 +38,13 @@ export async function GET(request: Request) {
     };
   });
 
-  const supabase = publicClient();
+  // Con SUPABASE_SECRET_KEY la función solo es ejecutable desde el servidor (B-04).
+  const supabase = writeClient();
   let added = 0;
   const errors: string[] = [];
   for (const v of entries) {
-    if (!v.id) continue;
+    // Solo IDs de YouTube válidos: la URL se arma aquí, nunca se copia del feed.
+    if (!/^[\w-]{6,20}$/.test(v.id)) continue;
     const { data, error } = await supabase.rpc("import_youtube_video", {
       p_token: secret,
       p_title: v.title,
@@ -42,7 +52,10 @@ export async function GET(request: Request) {
       p_url: `https://www.youtube.com/watch?v=${v.id}`,
       p_published: v.published,
     });
-    if (error) errors.push(`${v.id}: ${error.message}`);
+    if (error) {
+      console.error("[cron youtube]", v.id, error);
+      errors.push(`${v.id}: error al importar`);
+    }
     else if (data) added++;
   }
   if (added) {

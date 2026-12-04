@@ -5,6 +5,7 @@ import "@fontsource-variable/archivo/wdth-italic.css";
 import "./globals.css";
 import { SiteAnalytics } from "@/components/SiteAnalytics";
 import { site } from "@/lib/site";
+import { THEME_SCRIPT } from "@/lib/theme-script";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -41,9 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         {/* 30. Aplica el modo oscuro antes de pintar, según la preferencia guardada o la del sistema. */}
         <script
-          dangerouslySetInnerHTML={{
-            __html: `try{var t=localStorage.getItem("fdn-tema");if(t==="oscuro"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}`,
-          }}
+          dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }}
         />
       </head>
       <body className="min-h-full flex flex-col">

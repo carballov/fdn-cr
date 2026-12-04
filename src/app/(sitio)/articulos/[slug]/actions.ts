@@ -1,5 +1,7 @@
 "use server";
 import { publicClient } from "@/lib/supabase/public";
+import { allow } from "@/lib/ratelimit";
+import { clientInfo } from "@/lib/request-info";
 
 export type CommentState = { ok?: boolean; error?: string; fields?: { name: string; email: string; body: string } };
 
@@ -21,6 +23,11 @@ export async function submitComment(_prev: CommentState, formData: FormData): Pr
   if (name.length < 2 || name.length > 60) return { error: "El nombre debe tener entre 2 y 60 caracteres.", fields };
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 200) return { error: "Revise el correo electrónico.", fields };
   if (body.length < 10 || body.length > 1000) return { error: "El comentario debe tener entre 10 y 1000 caracteres.", fields };
+
+  const { ip } = await clientInfo();
+  if (!(await allow("comment", ip))) {
+    return { error: "Demasiados comentarios desde esta conexión. Intente de nuevo en un rato.", fields };
+  }
 
   const { error } = await publicClient().from("comments").insert({ post_id: postId, author_name: name, author_email: email, body });
   if (error) {

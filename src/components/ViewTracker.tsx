@@ -1,8 +1,9 @@
 "use client";
 import { useEffect } from "react";
-import { browserClient } from "@/lib/supabase/browser";
+import { trackView } from "@/app/actions/participacion";
 
-// Cuenta una visita por publicación y por sesión del navegador (sin datos personales).
+// Cuenta una visita por publicación. El servidor deduplica por visitante y día (B-02);
+// sessionStorage solo evita llamadas repetidas en la misma pestaña.
 export function ViewTracker({ postId }: { postId: string }) {
   useEffect(() => {
     const key = `fdn-visto-${postId}`;
@@ -12,7 +13,7 @@ export function ViewTracker({ postId }: { postId: string }) {
     } catch {
       /* sin almacenamiento: se cuenta igual */
     }
-    browserClient().rpc("register_view", { p_post: postId }).then(() => {});
+    trackView(postId).catch(() => {});
   }, [postId]);
   return null;
 }

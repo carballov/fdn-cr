@@ -6,9 +6,13 @@ import { Avatar } from "@/components/Avatar";
 import { ShareButtons } from "@/components/ShareButtons";
 import { CommentList } from "@/components/CommentList";
 import { CommentForm } from "@/components/CommentForm";
+import { SaveButton } from "@/components/SaveButton";
 import { PollBox } from "@/components/PollBox";
 import { ViewTracker } from "@/components/ViewTracker";
 import { TagChips } from "@/components/TagChips";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { TableOfContents } from "@/components/TableOfContents";
+import { shouldShowToc, withHeadingIds } from "@/lib/toc";
 import { formatDate, readingMinutes } from "@/lib/format";
 import { cleanHtml, withEmbeds } from "@/lib/sanitize";
 import { site } from "@/lib/site";
@@ -30,7 +34,9 @@ export function ArticleView({
   live?: LiveEntry[] | null;
   comments?: Comment[];
 }) {
-  const body = withEmbeds(cleanHtml(post.body_html));
+  // Los encabezados reciben un id para que la tabla de contenido (M-7) pueda enlazarlos.
+  const { html: body, headings } = withHeadingIds(withEmbeds(cleanHtml(post.body_html)));
+  const hasToc = shouldShowToc(body, headings);
   const name = authorName(post);
   const authorHref = post.writer ? `/autor/${post.writer.slug}` : "/sobre#equipo";
   const url = `${site.url}/articulos/${post.slug}`;
@@ -55,16 +61,43 @@ export function ArticleView({
       logo: { "@type": "ImageObject", url: `${site.url}/img/logo-oscuro-512.jpg` },
     },
   };
+
+  // Ruta de navegación (M-6): Portada → categoría → título.
+  const crumbCategory = post.category
+    ? { label: post.category.name, href: `/categoria/${post.category.slug}` }
+    : { label: "Artículos", href: "/articulos" };
+  const shortTitle = post.title.length > 50 ? `${post.title.slice(0, 50).trimEnd()}…` : post.title;
+  const breadcrumbLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Portada", item: `${site.url}/` },
+      { "@type": "ListItem", position: 2, name: crumbCategory.label, item: `${site.url}${crumbCategory.href}` },
+      { "@type": "ListItem", position: 3, name: post.title, item: url },
+    ],
+  };
   return (
     <>
-      <article className="mx-auto max-w-3xl px-4 py-8">
+      <article className={`mx-auto max-w-3xl px-4 py-8 ${hasToc ? "xl:max-w-[62rem]" : ""}`}>
         {!preview && (
           <script
             type="application/ld+json"
             dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
           />
         )}
+        {!preview && (
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd).replace(/</g, "\\u003c") }}
+          />
+        )}
         {!preview && <ViewTracker postId={post.id} />}
+        {!preview && (
+          <Breadcrumbs
+            className="mb-4"
+            items={[{ label: "Portada", href: "/" }, crumbCategory, { label: shortTitle }]}
+          />
+        )}
         <header>
           <div className="flex flex-wrap items-center gap-2">
             <span
@@ -126,10 +159,17 @@ export function ArticleView({
           </figure>
         )}
 
-        <div
-          className="prose prose-neutral prose-lg max-w-none mt-8 prose-headings:font-display prose-headings:font-extrabold prose-a:text-rojo prose-blockquote:border-rojo prose-img:rounded-lg"
-          dangerouslySetInnerHTML={{ __html: body }}
-        />
+        <div className={hasToc ? "xl:grid xl:grid-cols-[1fr_220px] xl:gap-8" : undefined}>
+          {hasToc && (
+            <aside className="hidden xl:block xl:col-start-2 xl:row-start-1 mt-8">
+              <TableOfContents html={body} headings={headings} />
+            </aside>
+          )}
+          <div
+            className="prose prose-neutral prose-lg max-w-none mt-8 xl:col-start-1 xl:row-start-1 prose-headings:font-display prose-headings:font-extrabold prose-headings:scroll-mt-24 prose-a:text-rojo prose-blockquote:border-rojo prose-img:rounded-lg"
+            dangerouslySetInnerHTML={{ __html: body }}
+          />
+        </div>
 
         {(post.kind === "envivo" || (live && live.length > 0)) && (
           <LiveFeed postId={post.id} initial={live ?? []} open={!!post.live_open} />
@@ -161,7 +201,10 @@ export function ArticleView({
         <TagChips tags={post.tags} className="mt-8" />
 
         <footer className="mt-10 space-y-6">
-          <ShareButtons url={url} title={post.title} />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <ShareButtons url={url} title={post.title} />
+            {!preview && <SaveButton slug={post.slug} withLabel className="border border-neutral-300 px-4" />}
+          </div>
           <div className="flex items-center gap-4 rounded-lg bg-papel p-4">
             <Avatar src={post.writer?.photo_url ?? null} name={name} size={56} />
             <p className="text-sm text-neutral-700">

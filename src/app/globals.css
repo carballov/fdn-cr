@@ -9,6 +9,12 @@
   --color-rojo-oscuro: #a50d17;
   --color-azul: #1d2b6b;
   --color-papel: #f6f5f2;
+  --animate-marquee: marquee 30s linear infinite;
+
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
 }
 
 html {

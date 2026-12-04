@@ -75,6 +75,11 @@ export function Header() {
               <path d="M20 20l-3.5-3.5" />
             </svg>
           </Link>
+          <Link href="/guardados" className="p-2 rounded hover:bg-white/10" aria-label="Publicaciones guardadas" title="Guardados">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden="true">
+              <path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z" />
+            </svg>
+          </Link>
           <MobileMenu links={navLinks} />
         </div>
       </div>

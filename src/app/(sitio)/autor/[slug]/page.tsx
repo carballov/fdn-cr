@@ -6,7 +6,10 @@ import { Avatar } from "@/components/Avatar";
 import { PostCard } from "@/components/PostCard";
 import { Pendiente } from "@/components/Pendiente";
 import { SocialIcon } from "@/components/SocialIcon";
+import { TagChips } from "@/components/TagChips";
 import { site } from "@/lib/site";
+import { formatDate } from "@/lib/format";
+import type { Post, Tag } from "@/lib/data";
 
 export const revalidate = 300;
 
@@ -31,10 +34,12 @@ export default async function Autor({ params }: PageProps<"/autor/[slug]">) {
   const a = await getAuthorBySlug(slug);
   if (!a) notFound();
   const [posts, { videos }] = await Promise.all([
-    getPosts({ authorId: a.id, limit: 100 }),
+    getPosts({ authorId: a.id, limit: 100, withTags: true }),
     getVideosPage({ authorId: a.id, limit: 30 }),
   ]);
   const paragraphs = a.bio.split(/\n\s*\n/).filter(Boolean);
+  const stats = authorStats(posts);
+  // Las vistas por nota (tabla post_views) solo las puede leer un admin: no se muestran aquí.
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -42,9 +47,12 @@ export default async function Autor({ params }: PageProps<"/autor/[slug]">) {
     mainEntity: {
       "@type": "Person",
       name: a.name,
-      jobTitle: a.role,
+      jobTitle: a.role || undefined,
+      description: paragraphs[0] || undefined,
+      knowsAbout: stats.topTags.length ? stats.topTags.map((t) => t.name) : undefined,
       image: a.photo_url ? new URL(a.photo_url, site.url).toString() : undefined,
       worksFor: { "@type": "NewsMediaOrganization", name: site.name, url: site.url },
+      // Author solo guarda Instagram; si se agregan más redes, sumarlas aquí.
       sameAs: a.instagram ? [`https://www.instagram.com/${a.instagram}/`] : undefined,
       url: `${site.url}/autor/${a.slug}`,
     },
@@ -107,6 +115,35 @@ export default async function Autor({ params }: PageProps<"/autor/[slug]">) {
         )}
       </section>
 
+      {posts.length > 0 && (
+        <section aria-labelledby="en-cifras" className="mt-12">
+          <h2 id="en-cifras" className="rotulo text-2xl border-b-2 border-ink pb-2">{a.name} en cifras</h2>
+          <dl className="mt-6 grid gap-4 sm:grid-cols-2">
+            <div className="rounded-lg bg-papel p-4">
+              <dt className="text-xs uppercase tracking-wider text-neutral-500">Artículos publicados</dt>
+              <dd className="font-display font-black text-3xl mt-1">
+                {posts.length}
+                {posts.length >= 100 && <span className="text-base text-neutral-500">+</span>}
+              </dd>
+            </div>
+            {stats.firstDate && (
+              <div className="rounded-lg bg-papel p-4">
+                <dt className="text-xs uppercase tracking-wider text-neutral-500">Publica en {site.name} desde</dt>
+                <dd className="font-display font-black text-2xl mt-1">
+                  <time dateTime={stats.firstDate}>{formatDate(stats.firstDate)}</time>
+                </dd>
+              </div>
+            )}
+          </dl>
+          {stats.topTags.length > 0 && (
+            <div className="mt-6">
+              <h3 className="text-sm font-semibold text-neutral-700">Temas que más cubre</h3>
+              <TagChips tags={stats.topTags} className="mt-2" />
+            </div>
+          )}
+        </section>
+      )}
+
       {videos.length > 0 && (
         <section aria-labelledby="videos-autor" className="mt-12">
           <h2 id="videos-autor" className="rotulo text-2xl border-b-2 border-ink pb-2">Coberturas en video</h2>
@@ -119,4 +156,23 @@ export default async function Autor({ params }: PageProps<"/autor/[slug]">) {
       )}
     </div>
   );
+}
+
+// Cifras del perfil a partir de las notas ya cargadas (sin consultas extra).
+function authorStats(posts: Post[]) {
+  const times = posts.map((p) => (p.published_at ? new Date(p.published_at).getTime() : NaN)).filter((t) => !Number.isNaN(t));
+  const firstDate = times.length ? new Date(Math.min(...times)).toISOString() : null;
+  const counts = new Map<string, { tag: Pick<Tag, "slug" | "name" | "kind">; n: number }>();
+  for (const p of posts) {
+    for (const t of p.tags ?? []) {
+      const c = counts.get(t.slug);
+      if (c) c.n++;
+      else counts.set(t.slug, { tag: t, n: 1 });
+    }
+  }
+  const topTags = [...counts.values()]
+    .sort((x, y) => y.n - x.n || x.tag.name.localeCompare(y.tag.name, "es"))
+    .slice(0, 5)
+    .map((c) => c.tag);
+  return { firstDate, topTags };
 }

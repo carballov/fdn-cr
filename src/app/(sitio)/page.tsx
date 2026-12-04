@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { getMostRead, getRecentPosts, getVideos } from "@/lib/data";
+import { getLatestPoll, getMostRead, getRecentPosts, getVideos } from "@/lib/data";
+import { PollBox } from "@/components/PollBox";
 import { Cover, CategoryTag, Meta, PostCard } from "@/components/PostCard";
 import { VideoCard } from "@/components/VideoCard";
 import { site } from "@/lib/site";
@@ -10,7 +11,12 @@ import { Matches } from "@/components/Matches";
 export const revalidate = 300;
 
 export default async function Portada() {
-  const [posts, videos, mostRead] = await Promise.all([getRecentPosts(13), getVideos(3), getMostRead(5, 7)]);
+  const [posts, videos, mostRead, latestPoll] = await Promise.all([
+    getRecentPosts(13),
+    getVideos(3),
+    getMostRead(5, 7),
+    getLatestPoll(),
+  ]);
   const featured = posts.find((p) => p.featured) ?? posts[0];
   const rest = posts.filter((p) => p.id !== featured?.id).slice(0, 12);
 
@@ -107,10 +113,25 @@ export default async function Portada() {
           <h2 id="partidos-home" className="rotulo text-2xl">Resultados y próximos partidos</h2>
           <Link href="/liga-tica" className="text-sm font-semibold text-rojo hover:underline">Calendario completo →</Link>
         </div>
-        <Suspense fallback={<p className="text-neutral-500">Cargando partidos…</p>}>
+        <Suspense fallback={<p className="text-neutral-500">Cargando partidos...</p>}>
           <Matches limit={4} />
         </Suspense>
       </section>
+
+      {latestPoll && (
+        <section aria-labelledby="debate-semana" className="mt-14">
+          <div className="flex items-end justify-between border-b-2 border-ink pb-2 mb-6">
+            <h2 id="debate-semana" className="rotulo text-2xl">Debate de la semana</h2>
+            <Link href="/articulos" className="text-sm font-semibold text-rojo hover:underline">
+              Más debates →
+            </Link>
+          </div>
+          {/* PollBox trae su propio margen superior para el artículo; aquí lo anulamos. */}
+          <div className="max-w-xl *:mt-0">
+            <PollBox poll={latestPoll} />
+          </div>
+        </section>
+      )}
 
       {videos.length > 0 && (
         <section aria-labelledby="videos-recientes" className="mt-14">

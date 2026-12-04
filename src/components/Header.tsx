@@ -3,11 +3,24 @@ import Link from "next/link";
 import { site } from "@/lib/site";
 import { MobileMenu } from "./MobileMenu";
 import { ThemeToggle } from "./ThemeToggle";
+import { NavDropdown } from "./NavDropdown";
+import { femenino, masFutbolMenu } from "@/lib/secciones";
 
-export const navLinks = [
+export type NavItem = { href: string; label: string; children?: NavItem[] };
+
+export const navLinks: NavItem[] = [
   { href: "/articulos", label: "Publicaciones" },
   { href: "/liga-tica", label: "Liga Tica" },
-  { href: "/mas-futbol", label: "Más fútbol" },
+  {
+    href: "/mas-futbol",
+    label: "Más fútbol",
+    children: masFutbolMenu.map((s) => ({
+      href: `/mas-futbol/${s.slug}`,
+      label: s.name,
+      children: s.categorias?.map((c) => ({ href: `/mas-futbol/${s.slug}/${c.slug}`, label: c.name })),
+    })),
+  },
+  { href: `/mas-futbol/${femenino.slug}`, label: "Femenino" },
   { href: "/videos", label: "Videos" },
   { href: "/estadios", label: "Estadios" },
   { href: "/sobre", label: "Sobre FDN" },
@@ -39,21 +52,22 @@ export function Header() {
             </span>
           </span>
         </Link>
-        <nav aria-label="Principal" className="hidden md:block ml-auto">
-          <ul className="flex items-center gap-0.5 text-sm font-semibold">
-            {navLinks.map((l) => (
-              <li key={l.href}>
-                <Link
-                  href={l.href}
-                  className="px-3 py-2 rounded hover:bg-white/10 transition-colors"
-                >
-                  {l.label}
-                </Link>
-              </li>
-            ))}
+        <nav aria-label="Principal" className="hidden lg:block ml-auto">
+          <ul className="flex items-center gap-0 xl:gap-0.5 text-[13px] xl:text-sm font-semibold whitespace-nowrap">
+            {navLinks.map((l) =>
+              l.children ? (
+                <NavDropdown key={l.href} item={l} />
+              ) : (
+                <li key={l.href}>
+                  <Link href={l.href} className="px-2 xl:px-2.5 py-2 rounded hover:bg-white/10 transition-colors">
+                    {l.label}
+                  </Link>
+                </li>
+              ),
+            )}
           </ul>
         </nav>
-        <div className="flex shrink-0 items-center gap-0.5 md:-mr-2">
+        <div className="flex shrink-0 items-center gap-0.5 lg:-mr-2">
           <ThemeToggle />
           <Link href="/buscar" className="p-2 rounded hover:bg-white/10" aria-label="Buscar publicaciones">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">

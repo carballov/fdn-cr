@@ -2,13 +2,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import type { NavItem } from "./Header";
 
-export function MobileMenu({ links }: { links: { href: string; label: string }[] }) {
+export function MobileMenu({ links }: { links: NavItem[] }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
 
   return (
-    <div className="md:hidden">
+    <div className="lg:hidden">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -22,7 +23,7 @@ export function MobileMenu({ links }: { links: { href: string; label: string }[]
         </svg>
       </button>
       {open && (
-        <nav id="menu-movil" aria-label="Menú móvil" className="absolute left-0 right-0 top-full bg-ink border-b-4 border-rojo">
+        <nav id="menu-movil" aria-label="Menú móvil" className="absolute left-0 right-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto bg-ink border-b-4 border-rojo">
           <ul className="px-4 py-2">
             {links.map((l) => (
               <li key={l.href}>
@@ -34,6 +35,38 @@ export function MobileMenu({ links }: { links: { href: string; label: string }[]
                 >
                   {l.label}
                 </Link>
+                {l.children && (
+                  <ul className="pb-3 pl-4 space-y-1">
+                    {l.children.map((c) => (
+                      <li key={c.href}>
+                        <Link
+                          href={c.href}
+                          onClick={() => setOpen(false)}
+                          aria-current={pathname === c.href ? "page" : undefined}
+                          className="block py-2 font-semibold text-white/90 aria-[current=page]:text-rojo"
+                        >
+                          {c.label}
+                        </Link>
+                        {c.children && (
+                          <ul className="flex flex-wrap gap-2 pb-1">
+                            {c.children.map((g) => (
+                              <li key={g.href}>
+                                <Link
+                                  href={g.href}
+                                  onClick={() => setOpen(false)}
+                                  aria-current={pathname === g.href ? "page" : undefined}
+                                  className="block rounded border border-white/25 px-2.5 py-1 text-sm font-semibold aria-[current=page]:bg-rojo aria-[current=page]:border-rojo"
+                                >
+                                  {g.label}
+                                </Link>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </li>
             ))}
           </ul>

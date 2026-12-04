@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { getAuthors } from "@/lib/data";
-import { editorial, site } from "@/lib/site";
+import { editorial, historia, site } from "@/lib/site";
 import { formatDate } from "@/lib/format";
 import { TeamCard } from "@/components/TeamCard";
 import { Pendiente } from "@/components/Pendiente";
@@ -62,6 +62,19 @@ export default async function Sobre() {
           {editorial.isDraft && (
             <Pendiente>PENDIENTE: textos editoriales propuestos, falta aprobación del equipo</Pendiente>
           )}
+          <section aria-labelledby="historia-t" id="historia" className="scroll-mt-24">
+            <h2 id="historia-t" className="rotulo text-2xl">Nuestra historia</h2>
+            {historia.length > 0 ? (
+              <div className="mt-3 space-y-4 text-lg text-neutral-800">
+                {historia.map((p, i) => <p key={i}>{p}</p>)}
+              </div>
+            ) : (
+              <p className="mt-3">
+                <Pendiente>PENDIENTE: historia de cómo nació FDN, contada por Gabriel e Isaac</Pendiente>
+              </p>
+            )}
+          </section>
+
           <section aria-labelledby="linea">
             <h2 id="linea" className="rotulo text-2xl">Línea editorial</h2>
             <p className="mt-3 text-lg text-neutral-800">{editorial.line}</p>

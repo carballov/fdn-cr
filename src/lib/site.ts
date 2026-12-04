@@ -60,6 +60,10 @@ export const sponsors: {
 export const sponsorNames = sponsors.flatMap((s) => s.brands.map((b) => b.name));
 
 // Textos editoriales PROPUESTOS: el equipo debe revisarlos y aprobarlos.
+// "Nuestra historia" (Sobre FDN): se llena con las respuestas de Gabriel e Isaac.
+// Cada elemento es un párrafo; mientras esté vacío se muestra como pendiente.
+export const historia: string[] = [];
+
 export const editorial = {
   isDraft: true,
   line:

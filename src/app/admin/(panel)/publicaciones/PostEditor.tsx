@@ -247,6 +247,8 @@ export function PostEditor({
         <p role="note" className="rounded-md bg-yellow-50 border border-yellow-300 p-3 text-sm text-yellow-950">
           <strong>Menores de edad:</strong> antes de publicar nombres, fotos o entrevistas de jugadores menores, confirme que tiene
           permiso de sus padres, madres o encargados, o del club. No incluya su colegio ni su domicilio.
+          <br />
+          <strong>Categoría:</strong> marque abajo, en Etiquetas, la categoría (Juveniles U-12 a U-20) para que la nota salga en su pestaña.
         </p>
       )}
 

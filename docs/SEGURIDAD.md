@@ -28,8 +28,11 @@ Requiere el PR anterior desplegado y su migración aplicada. Orden:
 2. Desplegar el código. Hasta aplicar la migración, la suscripción funciona como antes y el panel
    avisa que el envío del boletín está en pausa (para no mandar a correos sin confirmar).
 3. Aplicar `supabase/migrations/20261205010000_boletin_doble_opt_in.sql`.
-4. Decidir qué hacer con los suscriptores que ya existían (quedan sin confirmar y no reciben):
-   ver `supabase/revision/opcional_confirmar_suscriptores_actuales.sql`. No se hace automáticamente.
+4. Decidir qué hacer con los suscriptores que ya existían (quedan sin confirmar y no reciben).
+   Recomendado: el mismo día, aplicar `supabase/migrations/20261205010500_plazo_reconfirmacion.sql`
+   (les da 30 días para confirmar) y correr una sola vez `scripts/reconfirmar-suscriptores.ts`
+   (instrucciones en `scripts/COMO-RECONFIRMAR.md`). Alternativa: ver
+   `supabase/revision/opcional_confirmar_suscriptores_actuales.sql`. No se hace automáticamente.
 
 Cómo funciona:
 - Alta en `/boletin` → correo con enlace `/boletin/confirmar?token=…` → botón "Confirmar suscripción".

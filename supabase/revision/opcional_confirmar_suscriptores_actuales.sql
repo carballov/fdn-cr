@@ -19,3 +19,13 @@ select email, created_at
 -- update public.subscribers
 --    set confirmed = true, confirmed_at = now(), confirm_token = null
 --  where confirmed = false and created_at < '2026-12-05';
+
+-- 3) Después de la reconfirmación (scripts/reconfirmar-suscriptores.ts) y de que venza el plazo
+--    de 30 días: borrar a quienes no confirmaron. Primero mire cuántos son:
+select count(*) as sin_confirmar_vencidos
+  from public.subscribers
+ where confirmed = false and reconfirm_until < now();
+--    Y luego, si está de acuerdo, descomente para borrar (no se puede deshacer; descargue antes
+--    un respaldo desde el panel → Respaldo):
+-- delete from public.subscribers
+--  where confirmed = false and reconfirm_until < now();

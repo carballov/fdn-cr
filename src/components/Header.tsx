@@ -4,10 +4,10 @@ import { site } from "@/lib/site";
 import { MobileMenu } from "./MobileMenu";
 
 export const navLinks = [
-  { href: "/", label: "Portada" },
   { href: "/articulos", label: "Publicaciones" },
-  { href: "/categoria/liga-tica", label: "Liga Tica" },
+  { href: "/liga-tica", label: "Liga Tica" },
   { href: "/videos", label: "Videos" },
+  { href: "/estadios", label: "Estadios" },
   { href: "/sobre", label: "Sobre FDN" },
   { href: "/contacto", label: "Contacto" },
 ];

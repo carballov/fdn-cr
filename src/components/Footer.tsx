@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { site, sponsorNames } from "@/lib/site";
 import { SocialIcon } from "./SocialIcon";
+import { NewsletterForm } from "./NewsletterForm";
 
 export function Footer() {
   const year = new Date().getFullYear();
@@ -20,7 +21,7 @@ export function Footer() {
           </Link>
         </div>
       </section>
-      <div className="mx-auto max-w-6xl px-4 py-10 grid gap-8 md:grid-cols-3">
+      <div className="mx-auto max-w-6xl px-4 py-10 grid gap-8 md:grid-cols-3 [&>*]:min-w-0">
         <div>
           <p className="font-display font-black italic text-2xl">
             FD<span className="text-rojo">N</span> Costa Rica
@@ -36,15 +37,21 @@ export function Footer() {
           <h2 className="text-xs uppercase tracking-widest text-white/60 mb-3">Secciones</h2>
           <ul className="space-y-2 text-sm">
             <li><Link href="/articulos" className="hover:text-rojo">Publicaciones</Link></li>
-            <li><Link href="/categoria/liga-tica" className="hover:text-rojo">Liga Tica</Link></li>
+            <li><Link href="/liga-tica" className="hover:text-rojo">Liga Tica: tabla e historia</Link></li>
+            <li><Link href="/estadios" className="hover:text-rojo">Estadios</Link></li>
             <li><Link href="/videos" className="hover:text-rojo">Clips y videos</Link></li>
             <li><Link href="/sobre" className="hover:text-rojo">Sobre FDN</Link></li>
             <li><Link href="/patrocinio" className="hover:text-rojo">Patrocinio</Link></li>
             <li><Link href="/contacto" className="hover:text-rojo">Contacto</Link></li>
+            <li><a href="/rss.xml" className="hover:text-rojo">RSS</a></li>
           </ul>
         </nav>
         <div>
-          <h2 className="text-xs uppercase tracking-widest text-white/60 mb-3">Síguenos</h2>
+          <h2 className="text-xs uppercase tracking-widest text-white/60 mb-3">Boletín semanal</h2>
+          <div className="mb-6">
+            <NewsletterForm dark />
+          </div>
+          <h2 className="text-xs uppercase tracking-widest text-white/60 mb-3">Síganos</h2>
           <ul className="flex flex-wrap gap-2">
             {site.socials.map((s) =>
               s.url ? (

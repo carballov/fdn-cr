@@ -89,7 +89,10 @@ export function AuthorForm({ author }: { author: Author | null }) {
           {pending ? "Guardando…" : author ? "Guardar cambios" : "Agregar persona"}
         </button>
         {author && (
-          <Link href={`/autor/${author.slug}`} target="_blank" className="text-sm font-semibold underline">Ver perfil público</Link>
+          <>
+            <Link href={`/autor/${author.slug}`} target="_blank" className="text-sm font-semibold underline">Ver perfil público</Link>
+            <a href={`/portafolio/${author.slug}`} target="_blank" className="text-sm font-semibold underline">Portafolio PDF</a>
+          </>
         )}
       </div>
     </form>

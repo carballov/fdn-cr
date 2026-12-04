@@ -3,6 +3,8 @@ import { getRecentPosts, getVideos } from "@/lib/data";
 import { Cover, CategoryTag, Meta, PostCard } from "@/components/PostCard";
 import { VideoCard } from "@/components/VideoCard";
 import { site } from "@/lib/site";
+import { Suspense } from "react";
+import { StandingsTable } from "@/components/StandingsTable";
 
 export const revalidate = 300;
 
@@ -65,6 +67,16 @@ export default async function Portada() {
           </div>
         </section>
       )}
+
+      <section aria-labelledby="tabla-home" className="mt-14">
+        <div className="flex items-end justify-between border-b-2 border-ink pb-2 mb-4">
+          <h2 id="tabla-home" className="rotulo text-2xl">Tabla Liga Tica</h2>
+          <Link href="/liga-tica" className="text-sm font-semibold text-rojo hover:underline">Historia y más →</Link>
+        </div>
+        <Suspense fallback={<p className="text-neutral-500">Cargando tabla…</p>}>
+          <StandingsTable compact />
+        </Suspense>
+      </section>
 
       {videos.length > 0 && (
         <section aria-labelledby="videos-recientes" className="mt-14">

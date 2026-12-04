@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getAuthorBySlug, getPosts } from "@/lib/data";
+import { getAuthorBySlug, getPosts, getVideosPage } from "@/lib/data";
+import { VideoCard } from "@/components/VideoCard";
 import { Avatar } from "@/components/Avatar";
 import { PostCard } from "@/components/PostCard";
 import { Pendiente } from "@/components/Pendiente";
@@ -29,7 +30,10 @@ export default async function Autor({ params }: PageProps<"/autor/[slug]">) {
   const { slug } = await params;
   const a = await getAuthorBySlug(slug);
   if (!a) notFound();
-  const posts = await getPosts({ authorId: a.id, limit: 100 });
+  const [posts, { videos }] = await Promise.all([
+    getPosts({ authorId: a.id, limit: 100 }),
+    getVideosPage({ authorId: a.id, limit: 30 }),
+  ]);
   const paragraphs = a.bio.split(/\n\s*\n/).filter(Boolean);
 
   const jsonLd = {
@@ -72,6 +76,12 @@ export default async function Autor({ params }: PageProps<"/autor/[slug]">) {
         </div>
       </header>
 
+      <div className="mt-6">
+        <a href={`/portafolio/${a.slug}`} className="inline-flex items-center gap-2 rounded-md border border-neutral-300 px-4 py-2.5 text-sm font-semibold hover:border-rojo">
+          Ver portafolio (PDF)
+        </a>
+      </div>
+
       <section aria-labelledby="bio" className="mt-8 max-w-3xl">
         <h2 id="bio" className="rotulo text-2xl">Perfil</h2>
         {a.bio_draft && <div className="mt-3"><Pendiente>PENDIENTE: bio propuesta, falta aprobación</Pendiente></div>}
@@ -96,6 +106,17 @@ export default async function Autor({ params }: PageProps<"/autor/[slug]">) {
           </div>
         )}
       </section>
+
+      {videos.length > 0 && (
+        <section aria-labelledby="videos-autor" className="mt-12">
+          <h2 id="videos-autor" className="rotulo text-2xl border-b-2 border-ink pb-2">Coberturas en video</h2>
+          <div className="mt-6 grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
+            {videos.map((v) => (
+              <VideoCard key={v.id} video={v} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

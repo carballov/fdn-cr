@@ -10,7 +10,10 @@ export default async function Mensajes() {
   const msgs = (data ?? []) as Msg[];
   return (
     <div>
-      <h1 className="font-display font-black text-2xl mb-4">Mensajes</h1>
+      <div className="flex items-center justify-between gap-3 mb-4">
+        <h1 className="font-display font-black text-2xl">Mensajes</h1>
+        <a href="/admin/boletin" className="text-sm font-semibold text-rojo">Suscriptores del boletín →</a>
+      </div>
       {error && <p className="text-rojo">Error al cargar: {error.message}</p>}
       {msgs.length === 0 ? (
         <p className="rounded-lg bg-white p-8 text-center text-neutral-600">No hay mensajes todavía.</p>

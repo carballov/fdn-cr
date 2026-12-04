@@ -23,7 +23,10 @@ export const metadata: Metadata = {
     description: site.description,
   },
   twitter: { card: "summary_large_image", site: "@FDN_CR" },
-  alternates: { canonical: "/" },
+  alternates: {
+    canonical: "/",
+    types: { "application/rss+xml": [{ url: "/rss.xml", title: "FDN Costa Rica" }] },
+  },
 };
 
 export const viewport: Viewport = {

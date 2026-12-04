@@ -7,7 +7,9 @@ export function NewsletterForm({ dark = false }: { dark?: boolean }) {
   if (state.ok) {
     return (
       <p role="status" className={`text-sm font-semibold ${dark ? "text-white" : "text-green-800"}`}>
-        ¡Listo! Le enviaremos el resumen semanal de FDN.
+        {state.pending
+          ? "¡Casi listo! Le enviamos un correo: abra el enlace para confirmar la suscripción (revise también spam)."
+          : "¡Listo! Le enviaremos el resumen semanal de FDN."}
       </p>
     );
   }

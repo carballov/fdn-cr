@@ -1,0 +1,21 @@
+-- OPCIONAL — DECISIÓN HUMANA. No es una migración y no se aplica sola.
+--
+-- Después de 20261205010000_boletin_doble_opt_in.sql, los suscriptores que ya existían
+-- quedan sin confirmar y NO reciben el boletín. Opciones:
+--   a) No hacer nada: solo reciben quienes se suscriban (y confirmen) de nuevo.
+--   b) Pedirles que vuelvan a suscribirse en /boletin (recibirán el correo de confirmación).
+--   c) Ejecutar este SQL en Supabase → SQL Editor si FDN tiene constancia de que esas
+--      personas pidieron el boletín (por ejemplo, se suscribieron ellas mismas en el sitio).
+--
+-- Cambie la fecha '2026-12-05' por el día en que se aplicó la migración.
+--
+-- 1) Ver a quiénes afectaría (solo lectura):
+select email, created_at
+  from public.subscribers
+ where confirmed = false and created_at < '2026-12-05'
+ order by created_at;
+
+-- 2) Marcarlos como confirmados (descomentar para ejecutar):
+-- update public.subscribers
+--    set confirmed = true, confirmed_at = now(), confirm_token = null
+--  where confirmed = false and created_at < '2026-12-05';

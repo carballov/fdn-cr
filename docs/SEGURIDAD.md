@@ -19,3 +19,25 @@ Orden obligatorio:
 
 Si se aplica la migración sin el paso 1, el formulario de contacto, el boletín y la
 importación de YouTube dejan de guardar (fallan cerrados, sin exponer datos).
+
+## Boletín con doble confirmación (PR `seguridad/boletin-doble-opt-in`)
+Requiere el PR anterior desplegado y su migración aplicada. Orden:
+1. (Recomendado) Crear cuenta en Resend, verificar el dominio del remitente y agregar en Vercel
+   `RESEND_API_KEY` (Sensitive) y `NEWSLETTER_FROM` (ej. `FDN Costa Rica <boletin@su-dominio>`).
+   Opcional: `NEWSLETTER_TEST_TO` (a dónde llegan las pruebas). Sin Resend se sigue usando Gmail.
+2. Desplegar el código. Hasta aplicar la migración, la suscripción funciona como antes y el panel
+   avisa que el envío del boletín está en pausa (para no mandar a correos sin confirmar).
+3. Aplicar `supabase/migrations/20261205010000_boletin_doble_opt_in.sql`.
+4. Decidir qué hacer con los suscriptores que ya existían (quedan sin confirmar y no reciben):
+   ver `supabase/revision/opcional_confirmar_suscriptores_actuales.sql`. No se hace automáticamente.
+
+Cómo funciona:
+- Alta en `/boletin` → correo con enlace `/boletin/confirmar?token=…` → botón "Confirmar suscripción".
+  El enlace sirve una vez y vence a los 14 días. Pedirlo de nuevo genera otro enlace.
+- El boletín se envía solo a confirmados, un correo por persona, con su enlace personal de baja
+  (`/boletin/baja?token=…`) y las cabeceras `List-Unsubscribe` / `List-Unsubscribe-Post`
+  (baja en un clic desde Gmail/Outlook, ruta `POST /api/boletin/baja`).
+- Quien escribe su correo en `/boletin/baja` recibe el enlace de baja en ese correo: ya no se puede
+  dar de baja a otra persona sabiendo solo su dirección.
+- Los enlaces abren una página con botón (no actúan solos) porque los antivirus de correo abren
+  los enlaces automáticamente.

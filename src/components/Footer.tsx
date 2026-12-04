@@ -38,6 +38,7 @@ export function Footer() {
           <ul className="space-y-2 text-sm">
             <li><Link href="/articulos" className="hover:text-rojo">Publicaciones</Link></li>
             <li><Link href="/liga-tica" className="hover:text-rojo">Liga Tica: tabla e historia</Link></li>
+            <li><Link href="/mas-futbol" className="hover:text-rojo">Más fútbol: ascenso, juveniles y femenino</Link></li>
             <li><Link href="/estadios" className="hover:text-rojo">Estadios</Link></li>
             <li><Link href="/videos" className="hover:text-rojo">Clips y videos</Link></li>
             <li><Link href="/sobre" className="hover:text-rojo">Sobre FDN</Link></li>

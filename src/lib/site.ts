@@ -12,7 +12,7 @@ export const site = {
   mission:
     "Informar con información verificada sobre todas las noticias del fútbol nacional e internacional.",
   founded: "2026-10-20",
-  coverage: "Liga Tica, fútbol europeo y selecciones",
+  coverage: "Liga Tica, Liga de Ascenso, juveniles, fútbol femenino, fútbol europeo y selecciones",
   url: (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, ""),
   locale: "es_CR",
   email: "futboldebateynoticias@gmail.com",
@@ -70,6 +70,7 @@ export const editorial = {
     "Damos espacio a todas las aficiones y tratamos con respeto a jugadores, cuerpos técnicos, árbitros y aficionados.",
     "No publicamos rumores como hechos. Si una información no está confirmada, lo decimos.",
     "El contenido patrocinado se identifica como tal y no condiciona nuestra cobertura.",
+    "Protegemos a los menores de edad: en las ligas juveniles solo publicamos nombres, imágenes o entrevistas de jugadores menores con permiso de sus padres, madres o encargados, o del club, y nunca datos personales como su colegio o domicilio.",
   ],
   corrections:
     "Si cometemos un error, lo corregimos lo antes posible y lo indicamos al final de la publicación con la fecha de la corrección. Para reportar un error, escríbanos al correo o por el formulario de contacto.",

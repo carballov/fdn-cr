@@ -14,7 +14,7 @@ export function MobileMenu({ links }: { links: { href: string; label: string }[]
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls="menu-movil"
-        className="p-2 -mr-2 rounded hover:bg-white/10"
+        className="p-2 rounded hover:bg-white/10"
       >
         <span className="sr-only">{open ? "Cerrar menú" : "Abrir menú"}</span>
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">

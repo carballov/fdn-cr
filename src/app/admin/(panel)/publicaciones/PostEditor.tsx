@@ -243,6 +243,13 @@ export function PostEditor({
         </div>
       </fieldset>
 
+      {cats.find((c) => c.id === categoryId)?.slug === "juveniles" && (
+        <p role="note" className="rounded-md bg-yellow-50 border border-yellow-300 p-3 text-sm text-yellow-950">
+          <strong>Menores de edad:</strong> antes de publicar nombres, fotos o entrevistas de jugadores menores, confirme que tiene
+          permiso de sus padres, madres o encargados, o del club. No incluya su colegio ni su domicilio.
+        </p>
+      )}
+
       {tags.length > 0 && <TagPicker tags={tags} selected={selectedTags} />}
 
       <div>

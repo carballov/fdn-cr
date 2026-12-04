@@ -7,7 +7,7 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 
 // 18. Mapa para Google News: solo notas de los últimos 2 días, como pide Google.
 export async function GET() {
-  const posts = await getPosts({ limit: 100 });
+  const posts = await getPosts({ limit: 100, withReading: false });
   const cutoff = Date.now() - 2 * 864e5;
   const recent = posts.filter((p) => p.published_at && new Date(p.published_at).getTime() >= cutoff);
   const urls = recent

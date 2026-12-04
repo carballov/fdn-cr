@@ -8,7 +8,7 @@ const esc = (s: string) =>
 
 // 18. Feed RSS con las últimas publicaciones.
 export async function GET() {
-  const posts = await getPosts({ limit: 30 });
+  const posts = await getPosts({ limit: 30, withReading: false });
   const items = posts
     .map((p) => {
       const url = `${site.url}/articulos/${p.slug}`;

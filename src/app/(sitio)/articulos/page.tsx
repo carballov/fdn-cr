@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getCategories, getPosts } from "@/lib/data";
-import { PostCard } from "@/components/PostCard";
+import { ARTICLES_PAGE_SIZE, getCategories, getPosts } from "@/lib/data";
+import { ArticlesList } from "./ArticlesList";
 
 export const revalidate = 300;
 
@@ -12,7 +12,8 @@ export const metadata: Metadata = {
 };
 
 export default async function Articulos() {
-  const [posts, categories] = await Promise.all([getPosts(), getCategories()]);
+  const [posts, categories] = await Promise.all([getPosts({ limit: ARTICLES_PAGE_SIZE + 1 }), getCategories()]);
+  const hasMore = posts.length > ARTICLES_PAGE_SIZE;
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       <h1 className="rotulo text-3xl border-b-2 border-ink pb-2">Publicaciones</h1>
@@ -35,11 +36,7 @@ export default async function Articulos() {
       {posts.length === 0 ? (
         <p className="mt-10 text-neutral-600">Todavía no hay publicaciones. Pronto habrá contenido nuevo.</p>
       ) : (
-        <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-          {posts.map((p) => (
-            <PostCard key={p.id} post={p} />
-          ))}
-        </div>
+        <ArticlesList initialPosts={posts.slice(0, ARTICLES_PAGE_SIZE)} initialHasMore={hasMore} />
       )}
     </div>
   );

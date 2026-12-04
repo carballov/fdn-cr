@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 
 // 25. Kit de prensa: todo lo que una entidad o un patrocinador necesita sobre FDN.
 export default async function Prensa() {
-  const [authors, posts, { total: videos }, stadiums] = await Promise.all([getAuthors(), getPosts({ limit: 1000 }), getVideosPage({ limit: 1 }), getStadiums()]);
+  const [authors, posts, { total: videos }, stadiums] = await Promise.all([getAuthors(), getPosts({ limit: 1000, withReading: false }), getVideosPage({ limit: 1 }), getStadiums()]);
   const stats = [
     { n: videos, label: "videos publicados" },
     { n: posts.length, label: "publicaciones" },

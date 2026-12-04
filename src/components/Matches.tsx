@@ -44,8 +44,10 @@ function Row({ m }: { m: Match }) {
   );
 }
 
-export async function Matches() {
-  const d = await getMatches();
+export async function Matches({ limit }: { limit?: number } = {}) {
+  const full = await getMatches();
+  // En la portada (M-2) se muestran solo los primeros de cada lista.
+  const d = full && limit ? { live: full.live.slice(0, limit), upcoming: full.upcoming.slice(0, Math.max(0, limit - full.live.length)), recent: full.recent.slice(0, limit) } : full;
   if (!d) return <p className="text-neutral-600">Los partidos no están disponibles en este momento.</p>;
   return (
     <div className="grid gap-8 md:grid-cols-2">

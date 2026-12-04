@@ -41,6 +41,7 @@ export function Footer() {
             <li><Link href="/mas-futbol" className="hover:text-rojo">Más fútbol: ascenso, juveniles y femenino</Link></li>
             <li><Link href="/estadios" className="hover:text-rojo">Estadios</Link></li>
             <li><Link href="/videos" className="hover:text-rojo">Clips y videos</Link></li>
+            <li><Link href="/guardados" className="hover:text-rojo">Guardados</Link></li>
             <li><Link href="/sobre" className="hover:text-rojo">Sobre FDN</Link></li>
             <li><Link href="/patrocinio" className="hover:text-rojo">Patrocinio</Link></li>
             <li><Link href="/contacto" className="hover:text-rojo">Contacto</Link></li>

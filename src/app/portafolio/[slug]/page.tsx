@@ -26,7 +26,7 @@ export default async function Portafolio({ params }: PageProps<"/portafolio/[slu
   const a = await getAuthorBySlug(slug);
   if (!a) notFound();
   const [posts, { videos }, { total: mediaVideos }] = await Promise.all([
-    getPosts({ authorId: a.id, limit: 500 }),
+    getPosts({ authorId: a.id, limit: 500, withReading: false }),
     getVideosPage({ authorId: a.id, limit: 200 }),
     getVideosPage({ limit: 1 }),
   ]);

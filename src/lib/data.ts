@@ -1,4 +1,5 @@
 import { publicClient } from "./supabase/public";
+import { readingMinutes } from "./format";
 
 export type Category = { id: string; name: string; slug: string };
 
@@ -60,6 +61,8 @@ export type Post = {
   correction_at: string | null;
   stadium_id: string | null;
   live_open?: boolean;
+  /** Minutos de lectura calculados en el servidor para los listados (en los listados body_html llega vacío). */
+  reading_minutes?: number;
   category?: Category | null;
   tags?: Pick<Tag, "slug" | "name" | "kind">[];
   writer?: Pick<Author, "id" | "slug" | "name" | "role" | "photo_url"> | null;
@@ -84,7 +87,16 @@ export type Video = {
 const WRITER = "writer:authors(id, slug, name, role, photo_url)";
 const CATEGORY = "category:categories(id, name, slug)";
 const TAGS = "tags(slug, name, kind)";
-const LIST_FIELDS = `id, slug, title, excerpt, cover_url, cover_alt, cover_credit, author, author_id, kind, live_open, category_id, stadium_id, status, featured, published_at, created_at, updated_at, ${CATEGORY}, ${WRITER}`;
+const BASE_FIELDS = `id, slug, title, excerpt, cover_url, cover_alt, cover_credit, author, author_id, kind, live_open, category_id, stadium_id, status, featured, published_at, created_at, updated_at, ${CATEGORY}, ${WRITER}`;
+const LIST_FIELDS = `${BASE_FIELDS}, body_html`;
+
+// En los listados se pide body_html solo para calcular los minutos de lectura (M-4) y luego se
+// descarta, para no enviar el texto completo de cada nota al navegador.
+function toListPosts(rows: unknown): Post[] {
+  return ((rows ?? []) as Post[]).map((p) =>
+    typeof p.body_html === "string" ? { ...p, reading_minutes: readingMinutes(p.body_html), body_html: "" } : { ...p, body_html: "" },
+  );
+}
 
 // Las páginas públicas nunca deben romperse si la base no responde:
 // se registra el error y se devuelve una lista vacía.
@@ -105,30 +117,46 @@ export async function getRecentPosts(limit = 13): Promise<Post[]> {
       .lte("published_at", new Date().toISOString())
       .order("published_at", { ascending: false })
       .limit(limit);
-    return safe("posts recientes", data as unknown as Post[], error, []);
+    return safe("posts recientes", toListPosts(data), error, []);
   } catch (e) {
     return safe("posts recientes", null, e, []);
   }
 }
 
+/** Publicaciones por página en /articulos (M-12). */
+export const ARTICLES_PAGE_SIZE = 12;
+
 export async function getPosts(
-  opts: { categoryId?: string; authorId?: string; stadiumId?: string; tagId?: string; excludeId?: string; limit?: number } = {},
+  opts: {
+    categoryId?: string;
+    authorId?: string;
+    stadiumId?: string;
+    tagId?: string;
+    excludeId?: string;
+    limit?: number;
+    /** Desde qué posición empezar (paginación de /articulos). */
+    offset?: number;
+    /** false = no calcula minutos de lectura (listas grandes: sitemap, prensa, portafolio, RSS). */
+    withReading?: boolean;
+  } = {},
 ): Promise<Post[]> {
   try {
+    const fields = opts.withReading === false ? BASE_FIELDS : LIST_FIELDS;
     let q = publicClient()
       .from("posts")
-      .select(opts.tagId ? `${LIST_FIELDS}, post_tags!inner(tag_id)` : LIST_FIELDS)
+      .select(opts.tagId ? `${fields}, post_tags!inner(tag_id)` : fields)
       .eq("status", "published")
       .lte("published_at", new Date().toISOString())
       .order("published_at", { ascending: false })
-      .limit(opts.limit ?? 60);
+      .order("id", { ascending: false })
+      .range(opts.offset ?? 0, (opts.offset ?? 0) + (opts.limit ?? 60) - 1);
     if (opts.categoryId) q = q.eq("category_id", opts.categoryId);
     if (opts.authorId) q = q.eq("author_id", opts.authorId);
     if (opts.stadiumId) q = q.eq("stadium_id", opts.stadiumId);
     if (opts.tagId) q = q.eq("post_tags.tag_id", opts.tagId);
     if (opts.excludeId) q = q.neq("id", opts.excludeId);
     const { data, error } = await q;
-    return safe("posts", data as unknown as Post[], error, []);
+    return safe("posts", toListPosts(data), error, []);
   } catch (e) {
     return safe("posts", null, e, []);
   }
@@ -243,14 +271,13 @@ export async function getRelated(post: Post, limit = 3): Promise<Post[]> {
   return [...same, ...recent.filter((p) => !ids.has(p.id))].slice(0, limit);
 }
 
-export async function searchPosts(q: string): Promise<Post[]> {
+export async function searchPosts(q: string, limit?: number): Promise<Post[]> {
   const term = q.trim().slice(0, 100);
   if (!term) return [];
   try {
-    const { data, error } = await publicClient()
-      .rpc("search_posts", { q: term })
-      .select(LIST_FIELDS);
-    return safe("busqueda", data as unknown as Post[], error, []);
+    const base = publicClient().rpc("search_posts", { q: term }).select(LIST_FIELDS);
+    const { data, error } = await (limit ? base.limit(limit) : base);
+    return safe("busqueda", toListPosts(data), error, []);
   } catch (e) {
     return safe("busqueda", null, e, []);
   }
@@ -315,5 +342,39 @@ export async function getLiveEntries(postId: string): Promise<LiveEntry[]> {
     return safe("envivo", data as LiveEntry[], error, []);
   } catch (e) {
     return safe("envivo", null, e, []);
+  }
+}
+
+// Lo más leído (M-1): suma de visitas de los últimos días (función most_read_posts, migración
+// 20261205030000). La tabla post_views solo la lee un admin, por eso se usa esa función.
+// Si la función aún no existe o no hay visitas, se muestran las más recientes.
+export async function getMostRead(limit = 5, days = 7): Promise<Post[]> {
+  try {
+    const { data, error } = await publicClient()
+      .rpc("most_read_posts", { p_days: days, p_limit: limit })
+      .select(LIST_FIELDS);
+    if (error) throw error;
+    const posts = toListPosts(data);
+    if (posts.length > 0) return posts;
+  } catch (e) {
+    console.warn("[datos] lo más leído (se usan las más recientes):", (e as { message?: string }).message ?? e);
+  }
+  return getRecentPosts(limit);
+}
+
+// Para /guardados: títulos de las notas que la persona guardó en su navegador.
+export async function getPostsBySlugs(slugs: string[]): Promise<Post[]> {
+  const list = slugs.filter((s) => /^[a-z0-9-]{1,120}$/.test(s)).slice(0, 50);
+  if (list.length === 0) return [];
+  try {
+    const { data, error } = await publicClient()
+      .from("posts")
+      .select(LIST_FIELDS)
+      .in("slug", list)
+      .eq("status", "published")
+      .lte("published_at", new Date().toISOString());
+    return safe("guardados", toListPosts(data), error, []);
+  } catch (e) {
+    return safe("guardados", null, e, []);
   }
 }

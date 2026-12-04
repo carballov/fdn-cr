@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { authorName, KIND_LABEL, type Post } from "@/lib/data";
-import { formatDate } from "@/lib/format";
+import { formatDate, readingMinutes } from "@/lib/format";
+import { SaveButton } from "./SaveButton";
 
 export function Cover({
   post,
@@ -43,11 +44,14 @@ export function Cover({
 }
 
 export function Meta({ post }: { post: Post }) {
+  // M-4: en los listados los minutos vienen calculados; si llega el texto completo, se calculan aquí.
+  const minutes = post.reading_minutes ?? (post.body_html ? readingMinutes(post.body_html) : null);
   return (
     <p className="text-xs text-neutral-600 mt-2">
       Por <span className="font-semibold text-neutral-800">{authorName(post)}</span>
       {" · "}
       <time dateTime={post.published_at ?? undefined}>{formatDate(post.published_at)}</time>
+      {minutes ? <> · {minutes} min de lectura</> : null}
     </p>
   );
 }
@@ -72,6 +76,7 @@ export function PostCard({ post, compact = false }: { post: Post; compact?: bool
         sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
         className={`aspect-[16/9] rounded-md ${compact ? "" : ""}`}
       />
+      <SaveButton slug={post.slug} className="absolute top-2 right-2 z-20 bg-white/90 shadow-sm backdrop-blur" />
       <div className="pt-3">
         <div className="flex items-center gap-2">
           {post.kind && post.kind !== "noticia" && (

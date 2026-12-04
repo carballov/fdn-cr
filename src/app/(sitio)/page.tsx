@@ -1,15 +1,16 @@
 import Link from "next/link";
-import { getRecentPosts, getVideos } from "@/lib/data";
+import { getMostRead, getRecentPosts, getVideos } from "@/lib/data";
 import { Cover, CategoryTag, Meta, PostCard } from "@/components/PostCard";
 import { VideoCard } from "@/components/VideoCard";
 import { site } from "@/lib/site";
 import { Suspense } from "react";
 import { StandingsTable } from "@/components/StandingsTable";
+import { Matches } from "@/components/Matches";
 
 export const revalidate = 300;
 
 export default async function Portada() {
-  const [posts, videos] = await Promise.all([getRecentPosts(13), getVideos(3)]);
+  const [posts, videos, mostRead] = await Promise.all([getRecentPosts(13), getVideos(3), getMostRead(5, 7)]);
   const featured = posts.find((p) => p.featured) ?? posts[0];
   const rest = posts.filter((p) => p.id !== featured?.id).slice(0, 12);
 
@@ -52,6 +53,29 @@ export default async function Portada() {
         </section>
       )}
 
+      {mostRead.length > 0 && (
+        <section aria-labelledby="mas-leido" className="mt-12">
+          <h2 id="mas-leido" className="rotulo text-2xl border-b-2 border-ink pb-2 mb-6">Lo más leído</h2>
+          <ol className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-5">
+            {mostRead.map((p, i) => (
+              <li key={p.id} className="group relative flex gap-3">
+                <span className="font-display font-black italic text-4xl leading-none text-rojo tabular-nums" aria-hidden="true">
+                  {i + 1}
+                </span>
+                <div className="min-w-0">
+                  <CategoryTag post={p} />
+                  <h3 className="font-display font-extrabold leading-snug group-hover:text-rojo transition-colors">
+                    <Link href={`/articulos/${p.slug}`} className="after:absolute after:inset-0">
+                      {p.title}
+                    </Link>
+                  </h3>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
       {rest.length > 0 && (
         <section aria-labelledby="recientes" className="mt-12">
           <div className="flex items-end justify-between border-b-2 border-ink pb-2 mb-6">
@@ -75,6 +99,16 @@ export default async function Portada() {
         </div>
         <Suspense fallback={<p className="text-neutral-500">Cargando tabla…</p>}>
           <StandingsTable compact />
+        </Suspense>
+      </section>
+
+      <section aria-labelledby="partidos-home" className="mt-14">
+        <div className="flex items-end justify-between border-b-2 border-ink pb-2 mb-4">
+          <h2 id="partidos-home" className="rotulo text-2xl">Resultados y próximos partidos</h2>
+          <Link href="/liga-tica" className="text-sm font-semibold text-rojo hover:underline">Calendario completo →</Link>
+        </div>
+        <Suspense fallback={<p className="text-neutral-500">Cargando partidos…</p>}>
+          <Matches limit={4} />
         </Suspense>
       </section>
 

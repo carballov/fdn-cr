@@ -112,12 +112,22 @@ export async function getRecentPosts(limit = 13): Promise<Post[]> {
 }
 
 export async function getPosts(
-  opts: { categoryId?: string; authorId?: string; stadiumId?: string; tagId?: string; excludeId?: string; limit?: number } = {},
+  opts: {
+    categoryId?: string;
+    authorId?: string;
+    stadiumId?: string;
+    tagId?: string;
+    excludeId?: string;
+    limit?: number;
+    /** Incluye las etiquetas de cada nota (opcional; por defecto no, para no cambiar las demás consultas). */
+    withTags?: boolean;
+  } = {},
 ): Promise<Post[]> {
   try {
+    const fields = opts.withTags ? `${LIST_FIELDS}, ${TAGS}` : LIST_FIELDS;
     let q = publicClient()
       .from("posts")
-      .select(opts.tagId ? `${LIST_FIELDS}, post_tags!inner(tag_id)` : LIST_FIELDS)
+      .select(opts.tagId ? `${fields}, post_tags!inner(tag_id)` : fields)
       .eq("status", "published")
       .lte("published_at", new Date().toISOString())
       .order("published_at", { ascending: false })
@@ -229,6 +239,26 @@ export async function getPoll(postId: string): Promise<Poll | null> {
     return safe("encuesta", data as Poll | null, error, null);
   } catch (e) {
     return safe("encuesta", null, e, null);
+  }
+}
+
+// Encuesta más reciente de una nota YA publicada (para la portada).
+// La tabla polls no tiene columna "published": se filtra por la nota asociada.
+export async function getLatestPoll(): Promise<Poll | null> {
+  try {
+    const { data, error } = await publicClient()
+      .from("polls")
+      .select("id, post_id, question, options, post:posts!inner(status, published_at)")
+      .eq("post.status", "published")
+      .lte("post.published_at", new Date().toISOString())
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error || !data) return safe("encuesta reciente", null, error, null);
+    const { id, post_id, question, options } = data as unknown as Poll;
+    return { id, post_id, question, options };
+  } catch (e) {
+    return safe("encuesta reciente", null, e, null);
   }
 }
 

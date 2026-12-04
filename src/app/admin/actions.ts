@@ -399,3 +399,31 @@ export async function sendNewsletter(_prev: SaveState, formData: FormData): Prom
     return dbFail("sendNewsletter", e, "El correo rechazó el envío. Revise la configuración del boletín o intente más tarde.");
   }
 }
+
+// ---------- Subidas (B-07) ----------
+// El servidor (con la sesión del admin) crea una URL firmada de un solo uso; el navegador sube
+// el archivo con ella sin necesitar la cookie de sesión.
+const UPLOAD_FOLDERS = new Set(["posts", "equipo", "videos"]);
+const UPLOAD_EXT: Record<string, RegExp> = {
+  webp: /^image\/webp$/,
+  gif: /^image\/gif$/,
+  jpg: /^image\/jpeg$/,
+  png: /^image\/png$/,
+  mp4: /^video\/mp4$/,
+  mov: /^video\/quicktime$/,
+  webm: /^video\/webm$/,
+  m4v: /^video\/(x-m4v|mp4)$/,
+};
+
+export type SignedUpload = { path?: string; token?: string; publicUrl?: string; error?: string };
+
+export async function signUpload(folder: string, ext: string, contentType: string): Promise<SignedUpload> {
+  const supabase = await requireAdmin();
+  const e = ext.toLowerCase();
+  if (!UPLOAD_FOLDERS.has(folder) || !UPLOAD_EXT[e]?.test(contentType)) return { error: "Tipo de archivo no permitido." };
+  const d = new Date();
+  const path = `${folder}/${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, "0")}/${crypto.randomUUID()}.${e}`;
+  const { data, error } = await supabase.storage.from("media").createSignedUploadUrl(path);
+  if (error || !data) return dbFail("signUpload", error, "No se pudo preparar la subida. Intente de nuevo.");
+  return { path: data.path, token: data.token, publicUrl: supabase.storage.from("media").getPublicUrl(data.path).data.publicUrl };
+}

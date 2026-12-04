@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { adminClient } from "@/lib/supabase/server";
+import { requireAdminPage } from "@/lib/supabase/server";
 import { signOut } from "../login/actions";
 import { AdminNav } from "./AdminNav";
 
@@ -12,8 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default async function PanelLayout({ children }: LayoutProps<"/admin">) {
-  const ctx = await adminClient();
-  if (!ctx) redirect("/admin/login");
+  const ctx = await requireAdminPage();
   const { count } = await ctx.supabase
     .from("messages")
     .select("id", { count: "exact", head: true })

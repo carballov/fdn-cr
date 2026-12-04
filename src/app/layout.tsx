@@ -37,7 +37,15 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es-CR" className="h-full antialiased">
+    <html lang="es-CR" className="h-full antialiased" suppressHydrationWarning>
+      <head>
+        {/* 30. Aplica el modo oscuro antes de pintar, según la preferencia guardada o la del sistema. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{var t=localStorage.getItem("fdn-tema");if(t==="oscuro"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}`,
+          }}
+        />
+      </head>
       <body className="min-h-full flex flex-col">
         {children}
         <SiteAnalytics />

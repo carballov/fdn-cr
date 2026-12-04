@@ -45,9 +45,7 @@ export default function Patrocinio() {
                       <a href={b.url} target="_blank" rel="noopener noreferrer sponsored" className="text-sm text-rojo font-semibold hover:underline">
                         Visitar →
                       </a>
-                    ) : (
-                      <Pendiente>PENDIENTE: web o Instagram</Pendiente>
-                    )}
+                    ) : null}
                   </li>
                 ))}
               </ul>
@@ -56,7 +54,7 @@ export default function Patrocinio() {
                   href={`https://wa.me/${sp.phone.replace(/\D/g, "")}`}
                   target="_blank"
                   rel="noopener noreferrer sponsored"
-                  className="mt-3 inline-flex items-center gap-2 self-start rounded-full bg-[#25D366] px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
+                  className="mt-3 inline-flex items-center gap-2 self-start rounded-full bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
                 >
                   WhatsApp {sp.phone}
                 </a>
@@ -82,7 +80,7 @@ export default function Patrocinio() {
           ))}
         </div>
         <div className="mt-8 flex flex-wrap gap-3">
-          <a href={wa} target="_blank" rel="noopener noreferrer" className="bg-[#25D366] text-white font-semibold px-5 py-3 rounded-md hover:opacity-90">
+          <a href={wa} target="_blank" rel="noopener noreferrer" className="bg-green-700 text-white font-semibold px-5 py-3 rounded-md hover:opacity-90">
             Consultar por WhatsApp
           </a>
           <a href={`mailto:${site.email}?subject=${encodeURIComponent("Patrocinio en FDN")}`} className="bg-ink text-white font-semibold px-5 py-3 rounded-md hover:bg-rojo">

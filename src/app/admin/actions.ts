@@ -34,6 +34,8 @@ export async function savePost(_prev: SaveState, formData: FormData): Promise<Sa
   const kind = ["noticia", "analisis", "opinion", "entrevista", "cronica"].includes(kindRaw) ? kindRaw : "noticia";
   const correction = String(formData.get("correction") ?? "").trim().slice(0, 1000);
   const stadium_id = String(formData.get("stadium_id") ?? "") || null;
+  const live_open = formData.get("live_open") === "on";
+  const tagIds = formData.getAll("tag_ids").map(String).filter((x) => /^[0-9a-f-]{36}$/.test(x));
   const pollQuestion = String(formData.get("poll_question") ?? "").trim().slice(0, 200);
   const pollOptions = [0, 1, 2, 3]
     .map((i) => String(formData.get(`poll_option_${i}`) ?? "").trim().slice(0, 120))
@@ -95,7 +97,7 @@ export async function savePost(_prev: SaveState, formData: FormData): Promise<Sa
 
   const row: Record<string, unknown> = {
     title, slug, excerpt, body_html, cover_url, cover_alt, cover_credit, category_id, featured, author_id,
-    kind, correction, stadium_id,
+    kind, correction, stadium_id, live_open,
   };
   // La fecha de la fe de erratas se marca cuando el texto cambia.
   if (correction !== (current?.correction ?? "")) row.correction_at = correction ? new Date().toISOString() : null;
@@ -111,6 +113,12 @@ export async function savePost(_prev: SaveState, formData: FormData): Promise<Sa
     const { data, error } = await supabase.from("posts").insert(row).select("id").single();
     if (error) return { error: `No se pudo guardar: ${error.message}` };
     savedId = data.id;
+  }
+
+  // Etiquetas
+  if (savedId) {
+    await supabase.from("post_tags").delete().eq("post_id", savedId);
+    if (tagIds.length) await supabase.from("post_tags").insert(tagIds.map((tag_id) => ({ post_id: savedId, tag_id })));
   }
 
   // Encuesta de la publicación
@@ -139,6 +147,7 @@ export async function savePost(_prev: SaveState, formData: FormData): Promise<Sa
   revalidatePublic(slug);
   revalidatePath("/admin");
   if (author_id) revalidatePath("/autor/[slug]", "page");
+  revalidatePath("/tema/[slug]", "page");
 
   const message =
     intent === "publish" ? "Publicado." : intent === "unpublish" ? "Retirado: ahora es borrador." : "Borrador guardado.";
@@ -191,16 +200,24 @@ export async function saveVideo(_prev: SaveState, formData: FormData): Promise<S
     published_at: publishedLocal ? crLocalToIso(publishedLocal) : new Date().toISOString(),
   };
 
+  const vTagIds = formData.getAll("tag_ids").map(String).filter((x) => /^[0-9a-f-]{36}$/.test(x));
+  let videoId = id;
   if (id) {
     const { error } = await supabase.from("videos").update(row).eq("id", id);
     if (error) return { error: `No se pudo guardar: ${error.message}` };
   } else {
-    const { error } = await supabase.from("videos").insert(row);
+    const { data, error } = await supabase.from("videos").insert(row).select("id").single();
     if (error) return { error: `No se pudo guardar: ${error.message}` };
+    videoId = data.id;
+  }
+  if (videoId) {
+    await supabase.from("video_tags").delete().eq("video_id", videoId);
+    if (vTagIds.length) await supabase.from("video_tags").insert(vTagIds.map((tag_id) => ({ video_id: videoId, tag_id })));
   }
   revalidatePublic();
   revalidatePath("/estadios");
   revalidatePath("/estadios/[slug]", "page");
+  revalidatePath("/tema/[slug]", "page");
   revalidatePath("/admin/videos");
   if (id) return { ok: true, message: "Video actualizado.", at: Date.now() };
   redirect(`/admin/videos?ok=${encodeURIComponent("Video agregado.")}`);
@@ -274,4 +291,93 @@ export async function saveAuthor(_prev: SaveState, formData: FormData): Promise<
   revalidatePath("/admin/equipo");
   if (!id) redirect(`/admin/equipo?ok=${encodeURIComponent("Persona agregada.")}`);
   return { ok: true, message: "Cambios guardados.", at: Date.now() };
+}
+
+// ---------- Etiquetas ----------
+
+export async function saveTag(_prev: SaveState, formData: FormData): Promise<SaveState> {
+  const supabase = await requireAdmin();
+  const name = String(formData.get("name") ?? "").trim();
+  const kindRaw = String(formData.get("kind") ?? "tema");
+  const kind = ["equipo", "jugador", "tema"].includes(kindRaw) ? kindRaw : "tema";
+  const keywords = String(formData.get("keywords") ?? "")
+    .split(",")
+    .map((k) => k.trim().toLowerCase())
+    .filter(Boolean)
+    .slice(0, 15);
+  const slug = slugify(name);
+  if (!name || !slug) return { error: "Escriba un nombre." };
+  const { error } = await supabase.from("tags").insert({ name, slug, kind, keywords: keywords.length ? keywords : [name.toLowerCase()] });
+  if (error) return { error: error.code === "23505" ? "Ya existe una etiqueta con ese nombre." : error.message };
+  revalidatePath("/admin/etiquetas");
+  revalidatePath("/equipos");
+  return { ok: true, message: `Etiqueta "${name}" creada.`, at: Date.now() };
+}
+
+// ---------- En vivo ----------
+
+export async function addLiveEntry(_prev: SaveState, formData: FormData): Promise<SaveState> {
+  const supabase = await requireAdmin();
+  const post_id = String(formData.get("post_id") ?? "");
+  const minute = String(formData.get("minute") ?? "").trim().slice(0, 10);
+  const text = String(formData.get("text") ?? "").trim();
+  const highlight = formData.get("highlight") === "on";
+  if (!/^[0-9a-f-]{36}$/.test(post_id)) return { error: "Publicación inválida." };
+  if (!text) return { error: "Escriba lo que pasó." };
+  if (text.length > 1000) return { error: "Máximo 1000 caracteres." };
+  const { error } = await supabase.from("live_entries").insert({ post_id, minute, text, highlight });
+  if (error) return { error: error.message };
+  revalidatePath(`/admin/envivo/${post_id}`);
+  return { ok: true, message: "Publicado.", at: Date.now() };
+}
+
+export async function deleteLiveEntry(id: string, postId: string) {
+  const supabase = await requireAdmin();
+  await supabase.from("live_entries").delete().eq("id", id);
+  revalidatePath(`/admin/envivo/${postId}`);
+}
+
+export async function setLiveOpen(postId: string, open: boolean) {
+  const supabase = await requireAdmin();
+  await supabase.from("posts").update({ live_open: open }).eq("id", postId);
+  const { data } = await supabase.from("posts").select("slug").eq("id", postId).maybeSingle();
+  revalidatePublic(data?.slug);
+  revalidatePath(`/admin/envivo/${postId}`);
+}
+
+// ---------- Boletín ----------
+
+export async function sendNewsletter(_prev: SaveState, formData: FormData): Promise<SaveState> {
+  const supabase = await requireAdmin();
+  const { buildNewsletter, mailReady, sendMail } = await import("@/lib/newsletter");
+  if (!mailReady()) return { error: "Falta configurar la contraseña de aplicación de Gmail (ver instrucciones)." };
+  const test = formData.get("mode") === "prueba";
+  const since = new Date(Date.now() - 7 * 864e5).toISOString();
+  const [{ data: posts }, { data: videos }] = await Promise.all([
+    supabase
+      .from("posts")
+      .select("id, slug, title, excerpt, author, published_at, writer:authors(name)")
+      .eq("status", "published")
+      .gte("published_at", since)
+      .order("published_at", { ascending: false }),
+    supabase.from("videos").select("id, title, url, published_at").eq("status", "published").gte("published_at", since).order("published_at", { ascending: false }).limit(10),
+  ]);
+  if (!posts?.length && !videos?.length) return { error: "No hay notas ni videos de los últimos 7 días para enviar." };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const mail = buildNewsletter((posts ?? []) as any, (videos ?? []) as any);
+  try {
+    if (test) {
+      await sendMail({ bcc: [], subject: `[PRUEBA] ${mail.subject}`, html: mail.html, text: mail.text });
+      return { ok: true, message: "Prueba enviada a la cuenta de FDN.", at: Date.now() };
+    }
+    const { data: subs } = await supabase.from("subscribers").select("email").limit(5000);
+    const emails = (subs ?? []).map((s) => s.email);
+    if (!emails.length) return { error: "Todavía no hay suscriptores." };
+    for (let i = 0; i < emails.length; i += 40) {
+      await sendMail({ bcc: emails.slice(i, i + 40), ...mail });
+    }
+    return { ok: true, message: `Boletín enviado a ${emails.length} suscriptores.`, at: Date.now() };
+  } catch (e) {
+    return { error: `Gmail rechazó el envío: ${(e as Error).message}` };
+  }
 }

@@ -84,3 +84,47 @@ body {
     animation: none !important;
   }
 }
+
+/* 30. Modo oscuro del sitio público (el panel se queda en claro) */
+html.dark {
+  color-scheme: dark;
+  background: #0f0f12;
+}
+html.dark .sitio {
+  background: #0f0f12;
+  color: #ececef;
+}
+html.dark .sitio .bg-white { background-color: #17171c; }
+html.dark .sitio .bg-papel { background-color: #1c1c22; }
+html.dark .sitio .bg-neutral-100,
+html.dark .sitio .bg-neutral-200 { background-color: #24242b; }
+html.dark .sitio .text-ink { color: #f2f2f4; }
+html.dark .sitio .text-neutral-800,
+html.dark .sitio .text-neutral-700 { color: #d4d4d8; }
+html.dark .sitio .text-neutral-600,
+html.dark .sitio .text-neutral-500 { color: #a8a8b0; }
+html.dark .sitio .border-neutral-100,
+html.dark .sitio .border-neutral-200,
+html.dark .sitio .border-neutral-300 { border-color: #33333b; }
+html.dark .sitio .border-ink { border-color: #d4d4d8; }
+html.dark .sitio .divide-neutral-200 > * + * { border-color: #33333b; }
+html.dark .sitio .text-rojo { color: #ff4d57; }
+html.dark .sitio .bg-ink { background-color: #000; }
+html.dark .sitio .bg-green-50\/60 { background-color: rgba(34, 197, 94, 0.1); }
+html.dark .sitio input,
+html.dark .sitio textarea,
+html.dark .sitio select { background-color: #17171c; color: #ececef; }
+html.dark .sitio .prose {
+  --tw-prose-body: #d4d4d8;
+  --tw-prose-headings: #f2f2f4;
+  --tw-prose-links: #ff4d57;
+  --tw-prose-bold: #f2f2f4;
+  --tw-prose-quotes: #ececef;
+  --tw-prose-quote-borders: #d7121f;
+  --tw-prose-bullets: #71717a;
+  --tw-prose-counters: #a8a8b0;
+  --tw-prose-hr: #33333b;
+  --tw-prose-captions: #a8a8b0;
+}
+html.dark .sitio .text-green-700 { color: #4ade80; }
+html.dark .sitio .text-green-800 { color: #86efac; }

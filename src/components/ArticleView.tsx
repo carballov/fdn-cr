@@ -1,12 +1,14 @@
 import Link from "next/link";
-import { authorName, KIND_LABEL, type Post, type Poll, type Stadium } from "@/lib/data";
+import { authorName, KIND_LABEL, type LiveEntry, type Post, type Poll, type Stadium } from "@/lib/data";
+import { LiveFeed } from "@/components/LiveFeed";
 import { Cover, PostCard } from "@/components/PostCard";
 import { Avatar } from "@/components/Avatar";
 import { ShareButtons } from "@/components/ShareButtons";
 import { PollBox } from "@/components/PollBox";
 import { ViewTracker } from "@/components/ViewTracker";
+import { TagChips } from "@/components/TagChips";
 import { formatDate, readingMinutes } from "@/lib/format";
-import { cleanHtml } from "@/lib/sanitize";
+import { cleanHtml, withEmbeds } from "@/lib/sanitize";
 import { site } from "@/lib/site";
 
 export function ArticleView({
@@ -15,14 +17,16 @@ export function ArticleView({
   poll = null,
   stadium = null,
   preview = false,
+  live = null,
 }: {
   post: Post;
   related?: Post[];
   poll?: Poll | null;
   stadium?: Pick<Stadium, "slug" | "name"> | null;
   preview?: boolean;
+  live?: LiveEntry[] | null;
 }) {
-  const body = cleanHtml(post.body_html);
+  const body = withEmbeds(cleanHtml(post.body_html));
   const name = authorName(post);
   const authorHref = post.writer ? `/autor/${post.writer.slug}` : "/sobre#equipo";
   const url = `${site.url}/articulos/${post.slug}`;
@@ -61,7 +65,7 @@ export function ArticleView({
           <div className="flex flex-wrap items-center gap-2">
             <span
               className={`text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${
-                post.kind === "opinion" ? "bg-azul text-white" : "bg-ink text-white"
+                post.kind === "opinion" ? "bg-azul text-white" : post.kind === "envivo" ? "bg-rojo text-white" : "bg-ink text-white"
               }`}
             >
               {KIND_LABEL[post.kind] ?? "Noticia"}
@@ -123,6 +127,10 @@ export function ArticleView({
           dangerouslySetInnerHTML={{ __html: body }}
         />
 
+        {(post.kind === "envivo" || (live && live.length > 0)) && (
+          <LiveFeed postId={post.id} initial={live ?? []} open={!!post.live_open} />
+        )}
+
         {post.kind === "opinion" && (
           <p className="mt-8 text-sm text-neutral-600 border-l-4 border-azul pl-3">
             Este es un artículo de opinión. Refleja la visión de su autor y no necesariamente la de {site.name}.
@@ -145,6 +153,8 @@ export function ArticleView({
         )}
 
         {poll && <PollBox poll={poll} />}
+
+        <TagChips tags={post.tags} className="mt-8" />
 
         <footer className="mt-10 space-y-6">
           <ShareButtons url={url} title={post.title} />

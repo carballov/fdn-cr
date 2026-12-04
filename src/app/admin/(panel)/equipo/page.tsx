@@ -14,7 +14,10 @@ export default async function AdminEquipo() {
     <div className="space-y-8">
       <Suspense><Flash /></Suspense>
       <section>
-        <h1 className="font-display font-black text-2xl mb-4">Equipo</h1>
+        <div className="flex items-center justify-between gap-3 mb-4">
+          <h1 className="font-display font-black text-2xl">Equipo</h1>
+          <Link href="/admin/etiquetas" className="text-sm font-semibold text-rojo">Etiquetas →</Link>
+        </div>
         <ul className="divide-y divide-neutral-200 rounded-lg bg-white overflow-hidden">
           {authors.map((a) => (
             <li key={a.id}>

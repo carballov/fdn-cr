@@ -18,6 +18,8 @@ export const site = {
   email: "futboldebateynoticias@gmail.com",
   phone: "+506 7219 8165",
   whatsapp: "50672198165",
+  // 27. Canal de WhatsApp de FDN: pegar aquí el enlace cuando lo creen (https://whatsapp.com/channel/...).
+  whatsappChannel: null as string | null,
   // Autor por defecto de las publicaciones.
   author: { name: "Gabriel Sarceño" },
   socials: [
@@ -29,7 +31,7 @@ export const site = {
   ],
 };
 
-// Patrocinadores actuales. url null = PENDIENTE (página web o Instagram).
+// Patrocinadores actuales. url null = no tienen redes; se contactan por WhatsApp.
 export const sponsors: {
   logo: string;
   width: number;

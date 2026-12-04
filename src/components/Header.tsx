@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { site } from "@/lib/site";
 import { MobileMenu } from "./MobileMenu";
+import { ThemeToggle } from "./ThemeToggle";
 
 export const navLinks = [
   { href: "/articulos", label: "Publicaciones" },
@@ -51,7 +52,8 @@ export function Header() {
             ))}
           </ul>
         </nav>
-        <div className="flex items-center gap-1 md:-mr-2">
+        <div className="flex items-center gap-0.5 md:-mr-2">
+          <ThemeToggle />
           <Link href="/buscar" className="p-2 rounded hover:bg-white/10" aria-label="Buscar publicaciones">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
               <circle cx="11" cy="11" r="7" />

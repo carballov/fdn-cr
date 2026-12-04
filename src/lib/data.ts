@@ -2,14 +2,18 @@ import { publicClient } from "./supabase/public";
 
 export type Category = { id: string; name: string; slug: string };
 
-export type Kind = "noticia" | "analisis" | "opinion" | "entrevista" | "cronica";
+export type Kind = "noticia" | "analisis" | "opinion" | "entrevista" | "cronica" | "envivo";
 export const KIND_LABEL: Record<Kind, string> = {
   noticia: "Noticia",
   analisis: "Análisis",
   opinion: "Opinión",
   entrevista: "Entrevista",
   cronica: "Crónica",
+  envivo: "En vivo",
 };
+
+export type Tag = { id: string; slug: string; name: string; kind: "equipo" | "jugador" | "tema"; espn_name: string | null };
+export type LiveEntry = { id: string; post_id: string; minute: string; text: string; highlight: boolean; created_at: string };
 
 export type Stadium = {
   id: string;
@@ -55,7 +59,9 @@ export type Post = {
   correction: string;
   correction_at: string | null;
   stadium_id: string | null;
+  live_open?: boolean;
   category?: Category | null;
+  tags?: Pick<Tag, "slug" | "name" | "kind">[];
   writer?: Pick<Author, "id" | "slug" | "name" | "role" | "photo_url"> | null;
 };
 
@@ -72,11 +78,13 @@ export type Video = {
   created_at: string;
   author_id: string | null;
   stadium_id: string | null;
+  tags?: Pick<Tag, "slug" | "name" | "kind">[];
 };
 
 const WRITER = "writer:authors(id, slug, name, role, photo_url)";
 const CATEGORY = "category:categories(id, name, slug)";
-const LIST_FIELDS = `id, slug, title, excerpt, cover_url, cover_alt, cover_credit, author, author_id, kind, category_id, stadium_id, status, featured, published_at, created_at, updated_at, ${CATEGORY}, ${WRITER}`;
+const TAGS = "tags(slug, name, kind)";
+const LIST_FIELDS = `id, slug, title, excerpt, cover_url, cover_alt, cover_credit, author, author_id, kind, live_open, category_id, stadium_id, status, featured, published_at, created_at, updated_at, ${CATEGORY}, ${WRITER}`;
 
 // Las páginas públicas nunca deben romperse si la base no responde:
 // se registra el error y se devuelve una lista vacía.
@@ -104,12 +112,12 @@ export async function getRecentPosts(limit = 13): Promise<Post[]> {
 }
 
 export async function getPosts(
-  opts: { categoryId?: string; authorId?: string; stadiumId?: string; excludeId?: string; limit?: number } = {},
+  opts: { categoryId?: string; authorId?: string; stadiumId?: string; tagId?: string; excludeId?: string; limit?: number } = {},
 ): Promise<Post[]> {
   try {
     let q = publicClient()
       .from("posts")
-      .select(LIST_FIELDS)
+      .select(opts.tagId ? `${LIST_FIELDS}, post_tags!inner(tag_id)` : LIST_FIELDS)
       .eq("status", "published")
       .lte("published_at", new Date().toISOString())
       .order("published_at", { ascending: false })
@@ -117,6 +125,7 @@ export async function getPosts(
     if (opts.categoryId) q = q.eq("category_id", opts.categoryId);
     if (opts.authorId) q = q.eq("author_id", opts.authorId);
     if (opts.stadiumId) q = q.eq("stadium_id", opts.stadiumId);
+    if (opts.tagId) q = q.eq("post_tags.tag_id", opts.tagId);
     if (opts.excludeId) q = q.neq("id", opts.excludeId);
     const { data, error } = await q;
     return safe("posts", data as unknown as Post[], error, []);
@@ -129,7 +138,7 @@ export async function getPostBySlug(slug: string): Promise<Post | null> {
   try {
     const { data, error } = await publicClient()
       .from("posts")
-      .select(`*, ${CATEGORY}, ${WRITER}`)
+      .select(`*, ${CATEGORY}, ${WRITER}, ${TAGS}`)
       .eq("slug", slug)
       .eq("status", "published")
       .lte("published_at", new Date().toISOString())
@@ -170,14 +179,14 @@ export async function getVideos(limit = 60): Promise<Video[]> {
 }
 
 export async function getVideosPage(
-  opts: { limit?: number; page?: number; platform?: string; authorId?: string; stadiumId?: string } = {},
+  opts: { limit?: number; page?: number; platform?: string; authorId?: string; stadiumId?: string; tagId?: string } = {},
 ): Promise<{ videos: Video[]; total: number }> {
   const limit = opts.limit ?? 12;
   const from = ((opts.page ?? 1) - 1) * limit;
   try {
     let q = publicClient()
       .from("videos")
-      .select("*", { count: "exact" })
+      .select(opts.tagId ? `*, ${TAGS}, video_tags!inner(tag_id)` : `*, ${TAGS}`, { count: "exact" })
       .eq("status", "published")
       .lte("published_at", new Date().toISOString())
       .order("published_at", { ascending: false })
@@ -185,9 +194,10 @@ export async function getVideosPage(
     if (opts.platform) q = q.eq("platform", opts.platform);
     if (opts.authorId) q = q.eq("author_id", opts.authorId);
     if (opts.stadiumId) q = q.eq("stadium_id", opts.stadiumId);
+    if (opts.tagId) q = q.eq("video_tags.tag_id", opts.tagId);
     const { data, error, count } = await q;
     if (error) throw error;
-    return { videos: (data ?? []) as Video[], total: count ?? 0 };
+    return { videos: (data ?? []) as unknown as Video[], total: count ?? 0 };
   } catch (e) {
     return { videos: safe("videos", null, e, [] as Video[]), total: 0 };
   }
@@ -271,5 +281,39 @@ export async function getAuthorBySlug(slug: string): Promise<Author | null> {
     return safe("autor", data as Author | null, error, null);
   } catch (e) {
     return safe("autor", null, e, null);
+  }
+}
+
+export async function getTags(kind?: Tag["kind"]): Promise<Tag[]> {
+  try {
+    let q = publicClient().from("tags").select("id, slug, name, kind, espn_name").order("name");
+    if (kind) q = q.eq("kind", kind);
+    const { data, error } = await q;
+    return safe("etiquetas", data as Tag[], error, []);
+  } catch (e) {
+    return safe("etiquetas", null, e, []);
+  }
+}
+
+export async function getTagBySlug(slug: string): Promise<Tag | null> {
+  try {
+    const { data, error } = await publicClient().from("tags").select("id, slug, name, kind, espn_name").eq("slug", slug).maybeSingle();
+    return safe("etiqueta", data as Tag | null, error, null);
+  } catch (e) {
+    return safe("etiqueta", null, e, null);
+  }
+}
+
+export async function getLiveEntries(postId: string): Promise<LiveEntry[]> {
+  try {
+    const { data, error } = await publicClient()
+      .from("live_entries")
+      .select("*")
+      .eq("post_id", postId)
+      .order("created_at", { ascending: false })
+      .limit(300);
+    return safe("envivo", data as LiveEntry[], error, []);
+  } catch (e) {
+    return safe("envivo", null, e, []);
   }
 }

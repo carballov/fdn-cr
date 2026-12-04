@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { savePost, deletePost, createCategory, type SaveState } from "../../actions";
 import { RichEditor } from "./RichEditor";
+import { TagPicker } from "../TagPicker";
 import { uploadImage } from "@/lib/upload";
 import { isoToCrLocal, slugify } from "@/lib/format";
 import { KIND_LABEL, type Author, type Category, type Kind, type Poll, type Post, type Stadium } from "@/lib/data";
@@ -17,12 +18,16 @@ export function PostEditor({
   authors,
   stadiums = [],
   poll = null,
+  tags = [],
+  selectedTags = [],
 }: {
   post: Post | null;
   categories: Category[];
   authors: Pick<Author, "id" | "name" | "active">[];
   stadiums?: Pick<Stadium, "id" | "name">[];
   poll?: Pick<Poll, "question" | "options"> | null;
+  tags?: { id: string; name: string; kind: string }[];
+  selectedTags?: string[];
 }) {
   const [state, action, pending] = useActionState<SaveState, FormData>(savePost, {});
   const [cats, setCats] = useState(initialCats);
@@ -238,6 +243,8 @@ export function PostEditor({
         </div>
       </fieldset>
 
+      {tags.length > 0 && <TagPicker tags={tags} selected={selectedTags} />}
+
       <div>
         <span className={label} id="cuerpo-label">Cuerpo</span>
         <div className="mt-1" aria-labelledby="cuerpo-label">
@@ -248,6 +255,15 @@ export function PostEditor({
       <details className="rounded-md border border-neutral-300 bg-white p-4">
         <summary className="font-semibold cursor-pointer">Opciones</summary>
         <div className="mt-4 space-y-4">
+          <label className="flex items-center gap-3">
+            <input type="checkbox" name="live_open" defaultChecked={post?.live_open} className="w-5 h-5 accent-rojo" />
+            <span>Cobertura en vivo abierta <span className="text-neutral-500 text-sm">(para piezas tipo &quot;En vivo&quot;)</span></span>
+          </label>
+          {postId && (
+            <a href={`/admin/envivo/${postId}`} className="inline-block text-sm font-semibold text-rojo underline">
+              Abrir panel de minuto a minuto →
+            </a>
+          )}
           <label className="flex items-center gap-3">
             <input type="checkbox" name="featured" defaultChecked={post?.featured} className="w-5 h-5 accent-rojo" />
             <span>Destacar en la portada <span className="text-neutral-500 text-sm">(reemplaza a la destacada actual)</span></span>

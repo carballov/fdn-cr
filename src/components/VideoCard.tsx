@@ -1,6 +1,7 @@
 import type { Video } from "@/lib/data";
 import { toEmbed, platformLabel } from "@/lib/embed";
 import { formatDate } from "@/lib/format";
+import { TagChips } from "./TagChips";
 
 export function VideoCard({ video }: { video: Video }) {
   const embed = toEmbed(video.platform, video.url);
@@ -53,6 +54,7 @@ export function VideoCard({ video }: { video: Video }) {
         {video.description && (
           <p className="text-sm text-neutral-700 mt-1 whitespace-pre-line">{video.description}</p>
         )}
+        <TagChips tags={video.tags} className="mt-2" />
         <p className="text-xs text-neutral-600 mt-2">
           <time dateTime={video.published_at}>{formatDate(video.published_at)}</time>
           {video.platform !== "upload" && (

@@ -28,7 +28,7 @@ export function ContactForm() {
         <input id="email" name="email" type="email" required maxLength={200} autoComplete="email" defaultValue={state.fields?.email} className={input} />
       </div>
       <div>
-        <label htmlFor="subject" className="text-sm font-semibold">Asunto <span className="font-normal text-neutral-500">(opcional)</span></label>
+        <label htmlFor="subject" className="text-sm font-semibold">Asunto <span className="font-normal text-neutral-600">(opcional)</span></label>
         <input id="subject" name="subject" maxLength={200} defaultValue={state.fields?.subject} className={input} />
       </div>
       <div>

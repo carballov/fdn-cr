@@ -1,6 +1,8 @@
 import { adminClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/format";
 import { CopyEmails } from "./CopyEmails";
+import { SendForm } from "./SendForm";
+import { mailReady } from "@/lib/newsletter";
 
 export default async function AdminBoletin() {
   const ctx = await adminClient();
@@ -10,9 +12,19 @@ export default async function AdminBoletin() {
     <div>
       <h1 className="font-display font-black text-2xl">Boletín</h1>
       <p className="mt-1 text-neutral-600">{subs.length} suscriptor{subs.length === 1 ? "" : "es"}</p>
-      <div className="mt-4 rounded-lg bg-yellow-50 border border-yellow-300 p-4 text-sm text-yellow-950">
-        PENDIENTE: el envío automático necesita una cuenta en un servicio de correo (por ejemplo Resend). Mientras tanto puede
-        copiar los correos o descargarlos y enviarlos con copia oculta (CCO).
+      {!mailReady() && (
+        <div className="mt-4 rounded-lg bg-yellow-50 border border-yellow-300 p-4 text-sm text-yellow-950 space-y-1">
+          <p className="font-semibold">PENDIENTE: activar el envío desde futboldebateynoticias@gmail.com</p>
+          <ol className="list-decimal pl-5 space-y-1">
+            <li>En esa cuenta de Google, active la verificación en 2 pasos.</li>
+            <li>Entre a myaccount.google.com/apppasswords y cree una contraseña de aplicación llamada &quot;FDN web&quot;.</li>
+            <li>En Vercel → proyecto fdn-cr → Settings → Environment Variables, agregue GMAIL_APP_PASSWORD con esa contraseña y vuelva a desplegar.</li>
+          </ol>
+          <p>Mientras tanto puede copiar los correos y enviarlos con copia oculta (CCO).</p>
+        </div>
+      )}
+      <div className="mt-4">
+        <SendForm ready={mailReady()} count={subs.length} />
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
         <CopyEmails emails={subs.map((s) => s.email)} />

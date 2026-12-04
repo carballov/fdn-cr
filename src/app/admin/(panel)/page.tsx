@@ -61,6 +61,12 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
           <dd className="font-display font-black text-3xl">{all.toLocaleString("es-CR")}</dd>
         </div>
       </dl>
+      <nav aria-label="Herramientas" className="mt-4 flex flex-wrap gap-2 text-sm">
+        <Link href="/admin/etiquetas" className="rounded-md bg-white border border-neutral-300 px-3 py-2 font-semibold hover:border-rojo">Etiquetas</Link>
+        <Link href="/admin/boletin" className="rounded-md bg-white border border-neutral-300 px-3 py-2 font-semibold hover:border-rojo">Boletín</Link>
+        <a href="/admin/respaldo" className="rounded-md bg-white border border-neutral-300 px-3 py-2 font-semibold hover:border-rojo">Descargar respaldo</a>
+        <a href="/prensa" target="_blank" className="rounded-md bg-white border border-neutral-300 px-3 py-2 font-semibold hover:border-rojo">Kit de prensa</a>
+      </nav>
       <nav aria-label="Filtrar" className="mt-4 flex gap-2">
         {tabs.map((t) => (
           <Link

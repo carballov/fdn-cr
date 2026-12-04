@@ -9,9 +9,10 @@ import { Flash } from "../Flash";
 
 export default async function AdminVideos() {
   const ctx = await adminClient();
-  const [{ data: authors }, { data: stadiums }] = await Promise.all([
+  const [{ data: authors }, { data: stadiums }, { data: tags }] = await Promise.all([
     ctx!.supabase.from("authors").select("id, name").order("sort_order"),
     ctx!.supabase.from("stadiums").select("id, name").order("name"),
+    ctx!.supabase.from("tags").select("id, name, kind").order("name"),
   ]);
   const { data } = await ctx!.supabase.from("videos").select("*").order("published_at", { ascending: false }).limit(200);
   const videos = (data ?? []) as Video[];
@@ -20,7 +21,7 @@ export default async function AdminVideos() {
       <Suspense><Flash /></Suspense>
       <section>
         <h1 className="font-display font-black text-2xl mb-4">Agregar video</h1>
-        <VideoForm video={null} authors={authors ?? []} stadiums={stadiums ?? []} />
+        <VideoForm video={null} authors={authors ?? []} stadiums={stadiums ?? []} tags={tags ?? []} />
       </section>
       <section>
         <h2 className="font-display font-black text-xl mb-3">Videos ({videos.length})</h2>

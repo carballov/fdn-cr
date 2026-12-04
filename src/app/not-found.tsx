@@ -4,7 +4,7 @@ import { Footer } from "@/components/Footer";
 
 export default function NotFound() {
   return (
-    <>
+    <div className="sitio flex-1 flex flex-col">
     <Header />
     <main id="contenido" className="flex-1">
     <div className="mx-auto max-w-3xl px-4 py-20 text-center">
@@ -17,6 +17,6 @@ export default function NotFound() {
     </div>
     </main>
     <Footer />
-    </>
+    </div>
   );
 }

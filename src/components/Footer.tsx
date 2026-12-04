@@ -43,6 +43,8 @@ export function Footer() {
             <li><Link href="/sobre" className="hover:text-rojo">Sobre FDN</Link></li>
             <li><Link href="/patrocinio" className="hover:text-rojo">Patrocinio</Link></li>
             <li><Link href="/contacto" className="hover:text-rojo">Contacto</Link></li>
+            <li><Link href="/equipos" className="hover:text-rojo">Equipos</Link></li>
+            <li><Link href="/prensa" className="hover:text-rojo">Kit de prensa</Link></li>
             <li><a href="/rss.xml" className="hover:text-rojo">RSS</a></li>
           </ul>
         </nav>
@@ -51,6 +53,16 @@ export function Footer() {
           <div className="mb-6">
             <NewsletterForm dark />
           </div>
+          {site.whatsappChannel && (
+            <a
+              href={site.whatsappChannel}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mb-6 inline-flex items-center gap-2 rounded-full bg-green-700 px-4 py-2 text-sm font-semibold text-white"
+            >
+              Seguir el canal de WhatsApp
+            </a>
+          )}
           <h2 className="text-xs uppercase tracking-widest text-white/60 mb-3">Síganos</h2>
           <ul className="flex flex-wrap gap-2">
             {site.socials.map((s) =>

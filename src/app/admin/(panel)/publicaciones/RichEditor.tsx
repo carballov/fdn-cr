@@ -5,6 +5,7 @@ import Image from "@tiptap/extension-image";
 import { Placeholder } from "@tiptap/extensions";
 import { useRef, useState } from "react";
 import { uploadImage } from "@/lib/upload";
+import { detectPlatform, toEmbed } from "@/lib/embed";
 
 type Props = { initialHtml: string; onChange: (html: string) => void };
 
@@ -70,6 +71,25 @@ function Toolbar({ editor, onImage, uploading }: { editor: Editor; onImage: () =
       <Btn label="Cita" active={s.quote} onClick={() => editor.chain().focus().toggleBlockquote().run()}>“ ”</Btn>
       <Btn label="Enlace" active={s.link} onClick={setLink}>🔗</Btn>
       <Btn label="Insertar imagen" onClick={onImage} disabled={uploading}>{uploading ? "…" : "🖼"}</Btn>
+      <Btn
+        label="Insertar video de YouTube, TikTok o Instagram"
+        onClick={() => {
+          const url = window.prompt("Pegue el enlace del video (YouTube, TikTok o Instagram):", "https://")?.trim();
+          if (!url || url === "https://") return;
+          const p = detectPlatform(url);
+          if (!p || !toEmbed(p, url)) {
+            window.alert("Ese enlace no se reconoce. Use el enlace directo al video o reel.");
+            return;
+          }
+          editor
+            .chain()
+            .focus()
+            .insertContent({ type: "paragraph", content: [{ type: "text", text: url, marks: [{ type: "link", attrs: { href: url } }] }] })
+            .run();
+        }}
+      >
+        ▶
+      </Btn>
       <Btn label="Deshacer" onClick={() => editor.chain().focus().undo().run()} disabled={!s.canUndo}>↶</Btn>
       <Btn label="Rehacer" onClick={() => editor.chain().focus().redo().run()} disabled={!s.canRedo}>↷</Btn>
     </div>

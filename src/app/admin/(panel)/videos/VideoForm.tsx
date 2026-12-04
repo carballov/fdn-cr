@@ -5,6 +5,7 @@ import { detectPlatform, platformLabel, toEmbed } from "@/lib/embed";
 import { isoToCrLocal } from "@/lib/format";
 import { uploadVideo } from "@/lib/upload";
 import type { Video } from "@/lib/data";
+import { TagPicker } from "../TagPicker";
 
 const input =
   "mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2.5 text-base focus:border-rojo focus:outline-none focus:ring-2 focus:ring-rojo/30";
@@ -14,10 +15,14 @@ export function VideoForm({
   video,
   authors = [],
   stadiums = [],
+  tags = [],
+  selectedTags = [],
 }: {
   video: Video | null;
   authors?: { id: string; name: string }[];
   stadiums?: { id: string; name: string }[];
+  tags?: { id: string; name: string; kind: string }[];
+  selectedTags?: string[];
 }) {
   const [state, action, pending] = useActionState<SaveState, FormData>(saveVideo, {});
   const [mode, setMode] = useState<"link" | "upload">(video?.platform === "upload" ? "upload" : "link");
@@ -122,6 +127,7 @@ export function VideoForm({
           </select>
         </div>
       </div>
+      {tags.length > 0 && <TagPicker tags={tags} selected={selectedTags} />}
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="published_at" className={label}>Fecha (hora de Costa Rica)</label>

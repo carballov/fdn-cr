@@ -7,7 +7,7 @@ export function ShareButtons({ url, title }: { url: string; title: string }) {
   const u = encodeURIComponent(url);
   const t = encodeURIComponent(title);
   const links = [
-    { name: "WhatsApp", href: `https://wa.me/?text=${t}%20${u}`, cls: "bg-[#25D366] text-white" },
+    { name: "WhatsApp", href: `https://wa.me/?text=${t}%20${u}`, cls: "bg-green-700 text-white" },
     { name: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${u}`, cls: "bg-[#1877F2] text-white" },
     { name: "X", href: `https://x.com/intent/post?text=${t}&url=${u}`, cls: "bg-ink text-white" },
   ];

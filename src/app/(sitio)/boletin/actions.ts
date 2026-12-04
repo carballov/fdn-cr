@@ -15,3 +15,11 @@ export async function subscribe(_prev: SubState, formData: FormData): Promise<Su
   }
   return { ok: true };
 }
+
+export async function unsubscribe(_prev: SubState, formData: FormData): Promise<SubState> {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: "Revise el correo." };
+  const { error } = await publicClient().rpc("unsubscribe_newsletter", { p_email: email });
+  if (error) return { error: "No se pudo procesar. Intente de nuevo." };
+  return { ok: true };
+}

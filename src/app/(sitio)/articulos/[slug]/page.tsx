@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { authorName, getPoll, getPostBySlug, getRelated, getStadiums } from "@/lib/data";
+import { authorName, getLiveEntries, getPoll, getPostBySlug, getRelated, getStadiums } from "@/lib/data";
 import { ArticleView } from "@/components/ArticleView";
 import { htmlToText } from "@/lib/sanitize";
 
-export const revalidate = 300;
+export const revalidate = 60;
 
 export async function generateStaticParams() {
   return [];
@@ -39,7 +39,12 @@ export default async function Articulo({ params }: PageProps<"/articulos/[slug]"
   const { slug } = await params;
   const post = await getPostBySlug(slug);
   if (!post) notFound();
-  const [related, poll, stadiums] = await Promise.all([getRelated(post), getPoll(post.id), getStadiums()]);
+  const [related, poll, stadiums, live] = await Promise.all([
+    getRelated(post),
+    getPoll(post.id),
+    getStadiums(),
+    post.kind === "envivo" ? getLiveEntries(post.id) : Promise.resolve(null),
+  ]);
   const stadium = stadiums.find((s) => s.id === post.stadium_id) ?? null;
-  return <ArticleView post={post} related={related} poll={poll} stadium={stadium} />;
+  return <ArticleView post={post} related={related} poll={poll} stadium={stadium} live={live} />;
 }

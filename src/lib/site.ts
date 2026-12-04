@@ -35,12 +35,14 @@ export const sponsors: {
   width: number;
   height: number;
   brands: { name: string; url: string | null }[];
+  phone: string | null;
 }[] = [
   {
     logo: "/img/patrocinadores/hsf.webp",
     width: 800,
     height: 444,
     brands: [{ name: "HSF Logística de Exportación", url: null }],
+    phone: "+506 8831 1883",
   },
   {
     logo: "/img/patrocinadores/gonzalez.webp",
@@ -50,6 +52,7 @@ export const sponsors: {
       { name: "Multiservicios González", url: null },
       { name: "Top Security González", url: "https://www.instagram.com/topsecuritygonzalez/" },
     ],
+    phone: "+506 6380 6727",
   },
 ];
 export const sponsorNames = sponsors.flatMap((s) => s.brands.map((b) => b.name));

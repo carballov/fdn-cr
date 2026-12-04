@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { authorName, type Post } from "@/lib/data";
+import { authorName, KIND_LABEL, type Post } from "@/lib/data";
 import { formatDate } from "@/lib/format";
 
 export function Cover({
@@ -73,7 +73,14 @@ export function PostCard({ post, compact = false }: { post: Post; compact?: bool
         className={`aspect-[16/9] rounded-md ${compact ? "" : ""}`}
       />
       <div className="pt-3">
-        <CategoryTag post={post} />
+        <div className="flex items-center gap-2">
+          {post.kind && post.kind !== "noticia" && (
+            <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-ink text-white">
+              {KIND_LABEL[post.kind]}
+            </span>
+          )}
+          <CategoryTag post={post} />
+        </div>
         <h3 className="font-display font-extrabold text-lg leading-snug mt-1 group-hover:text-rojo transition-colors">
           <Link href={`/articulos/${post.slug}`} className="after:absolute after:inset-0">
             {post.title}

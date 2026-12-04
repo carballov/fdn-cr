@@ -2,6 +2,25 @@ import { publicClient } from "./supabase/public";
 
 export type Category = { id: string; name: string; slug: string };
 
+export type Kind = "noticia" | "analisis" | "opinion" | "entrevista" | "cronica";
+export const KIND_LABEL: Record<Kind, string> = {
+  noticia: "Noticia",
+  analisis: "Análisis",
+  opinion: "Opinión",
+  entrevista: "Entrevista",
+  cronica: "Crónica",
+};
+
+export type Stadium = {
+  id: string;
+  slug: string;
+  name: string;
+  city: string;
+  club: string;
+  photo_url: string | null;
+  description: string;
+};
+
 export type Author = {
   id: string;
   slug: string;
@@ -32,6 +51,10 @@ export type Post = {
   created_at: string;
   updated_at: string;
   author_id: string | null;
+  kind: Kind;
+  correction: string;
+  correction_at: string | null;
+  stadium_id: string | null;
   category?: Category | null;
   writer?: Pick<Author, "id" | "slug" | "name" | "role" | "photo_url"> | null;
 };
@@ -47,11 +70,13 @@ export type Video = {
   status: "draft" | "published";
   published_at: string;
   created_at: string;
+  author_id: string | null;
+  stadium_id: string | null;
 };
 
 const WRITER = "writer:authors(id, slug, name, role, photo_url)";
 const CATEGORY = "category:categories(id, name, slug)";
-const LIST_FIELDS = `id, slug, title, excerpt, cover_url, cover_alt, cover_credit, author, author_id, category_id, status, featured, published_at, created_at, updated_at, ${CATEGORY}, ${WRITER}`;
+const LIST_FIELDS = `id, slug, title, excerpt, cover_url, cover_alt, cover_credit, author, author_id, kind, category_id, stadium_id, status, featured, published_at, created_at, updated_at, ${CATEGORY}, ${WRITER}`;
 
 // Las páginas públicas nunca deben romperse si la base no responde:
 // se registra el error y se devuelve una lista vacía.
@@ -79,7 +104,7 @@ export async function getRecentPosts(limit = 13): Promise<Post[]> {
 }
 
 export async function getPosts(
-  opts: { categoryId?: string; authorId?: string; excludeId?: string; limit?: number } = {},
+  opts: { categoryId?: string; authorId?: string; stadiumId?: string; excludeId?: string; limit?: number } = {},
 ): Promise<Post[]> {
   try {
     let q = publicClient()
@@ -91,6 +116,7 @@ export async function getPosts(
       .limit(opts.limit ?? 60);
     if (opts.categoryId) q = q.eq("category_id", opts.categoryId);
     if (opts.authorId) q = q.eq("author_id", opts.authorId);
+    if (opts.stadiumId) q = q.eq("stadium_id", opts.stadiumId);
     if (opts.excludeId) q = q.neq("id", opts.excludeId);
     const { data, error } = await q;
     return safe("posts", data as unknown as Post[], error, []);
@@ -140,17 +166,59 @@ export async function getCategoryBySlug(slug: string): Promise<Category | null> 
 }
 
 export async function getVideos(limit = 60): Promise<Video[]> {
+  return (await getVideosPage({ limit })).videos;
+}
+
+export async function getVideosPage(
+  opts: { limit?: number; page?: number; platform?: string; authorId?: string; stadiumId?: string } = {},
+): Promise<{ videos: Video[]; total: number }> {
+  const limit = opts.limit ?? 12;
+  const from = ((opts.page ?? 1) - 1) * limit;
   try {
-    const { data, error } = await publicClient()
+    let q = publicClient()
       .from("videos")
-      .select("*")
+      .select("*", { count: "exact" })
       .eq("status", "published")
       .lte("published_at", new Date().toISOString())
       .order("published_at", { ascending: false })
-      .limit(limit);
-    return safe("videos", data as Video[], error, []);
+      .range(from, from + limit - 1);
+    if (opts.platform) q = q.eq("platform", opts.platform);
+    if (opts.authorId) q = q.eq("author_id", opts.authorId);
+    if (opts.stadiumId) q = q.eq("stadium_id", opts.stadiumId);
+    const { data, error, count } = await q;
+    if (error) throw error;
+    return { videos: (data ?? []) as Video[], total: count ?? 0 };
   } catch (e) {
-    return safe("videos", null, e, []);
+    return { videos: safe("videos", null, e, [] as Video[]), total: 0 };
+  }
+}
+
+export async function getStadiums(): Promise<Stadium[]> {
+  try {
+    const { data, error } = await publicClient().from("stadiums").select("*").order("name");
+    return safe("estadios", data as Stadium[], error, []);
+  } catch (e) {
+    return safe("estadios", null, e, []);
+  }
+}
+
+export async function getStadiumBySlug(slug: string): Promise<Stadium | null> {
+  try {
+    const { data, error } = await publicClient().from("stadiums").select("*").eq("slug", slug).maybeSingle();
+    return safe("estadio", data as Stadium | null, error, null);
+  } catch (e) {
+    return safe("estadio", null, e, null);
+  }
+}
+
+export type Poll = { id: string; post_id: string; question: string; options: string[] };
+
+export async function getPoll(postId: string): Promise<Poll | null> {
+  try {
+    const { data, error } = await publicClient().from("polls").select("id, post_id, question, options").eq("post_id", postId).maybeSingle();
+    return safe("encuesta", data as Poll | null, error, null);
+  } catch (e) {
+    return safe("encuesta", null, e, null);
   }
 }
 

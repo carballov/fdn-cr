@@ -10,7 +10,15 @@ const input =
   "mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2.5 text-base focus:border-rojo focus:outline-none focus:ring-2 focus:ring-rojo/30";
 const label = "text-sm font-semibold";
 
-export function VideoForm({ video }: { video: Video | null }) {
+export function VideoForm({
+  video,
+  authors = [],
+  stadiums = [],
+}: {
+  video: Video | null;
+  authors?: { id: string; name: string }[];
+  stadiums?: { id: string; name: string }[];
+}) {
   const [state, action, pending] = useActionState<SaveState, FormData>(saveVideo, {});
   const [mode, setMode] = useState<"link" | "upload">(video?.platform === "upload" ? "upload" : "link");
   const [url, setUrl] = useState(video?.url ?? "");
@@ -93,6 +101,26 @@ export function VideoForm({ video }: { video: Video | null }) {
       <div>
         <label htmlFor="description" className={label}>Descripción</label>
         <textarea id="description" name="description" rows={3} maxLength={1000} defaultValue={video?.description} className={input} />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="v_author" className={label}>Quién aparece o lo grabó</label>
+          <select id="v_author" name="author_id" defaultValue={video?.author_id ?? ""} className={input}>
+            <option value="">Equipo FDN</option>
+            {authors.map((a) => (
+              <option key={a.id} value={a.id}>{a.name}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="v_stadium" className={label}>Estadio</label>
+          <select id="v_stadium" name="stadium_id" defaultValue={video?.stadium_id ?? ""} className={input}>
+            <option value="">Ninguno</option>
+            {stadiums.map((st) => (
+              <option key={st.id} value={st.id}>{st.name}</option>
+            ))}
+          </select>
+        </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>

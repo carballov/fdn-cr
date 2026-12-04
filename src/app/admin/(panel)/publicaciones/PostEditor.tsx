@@ -5,7 +5,7 @@ import { savePost, deletePost, createCategory, type SaveState } from "../../acti
 import { RichEditor } from "./RichEditor";
 import { uploadImage } from "@/lib/upload";
 import { isoToCrLocal, slugify } from "@/lib/format";
-import type { Author, Category, Post } from "@/lib/data";
+import { KIND_LABEL, type Author, type Category, type Kind, type Poll, type Post, type Stadium } from "@/lib/data";
 
 const input =
   "mt-1 block w-full rounded-md border border-neutral-300 bg-white px-3 py-2.5 text-base focus:border-rojo focus:outline-none focus:ring-2 focus:ring-rojo/30";
@@ -15,10 +15,14 @@ export function PostEditor({
   post,
   categories: initialCats,
   authors,
+  stadiums = [],
+  poll = null,
 }: {
   post: Post | null;
   categories: Category[];
   authors: Pick<Author, "id" | "name" | "active">[];
+  stadiums?: Pick<Stadium, "id" | "name">[];
+  poll?: Pick<Poll, "question" | "options"> | null;
 }) {
   const [state, action, pending] = useActionState<SaveState, FormData>(savePost, {});
   const [cats, setCats] = useState(initialCats);
@@ -157,6 +161,16 @@ export function PostEditor({
         />
       </div>
 
+      <div>
+        <label htmlFor="kind" className={label}>Tipo de pieza</label>
+        <select id="kind" name="kind" defaultValue={post?.kind ?? "noticia"} className={input}>
+          {(Object.keys(KIND_LABEL) as Kind[]).map((k) => (
+            <option key={k} value={k}>{KIND_LABEL[k]}</option>
+          ))}
+        </select>
+        <p className="text-xs text-neutral-500 mt-1">Se muestra en la nota para separar información de opinión.</p>
+      </div>
+
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="category_id" className={label}>Categoría</label>
@@ -247,6 +261,39 @@ export function PostEditor({
             />
             <p className="text-xs text-neutral-500 mt-1">Déjela vacía para usar el momento en que se publica. Una fecha futura programa la nota.</p>
           </div>
+          {stadiums.length > 0 && (
+            <div>
+              <label htmlFor="stadium_id" className={label}>Estadio (si se cubrió en un estadio)</label>
+              <select id="stadium_id" name="stadium_id" defaultValue={post?.stadium_id ?? ""} className={input}>
+                <option value="">Ninguno</option>
+                {stadiums.map((st) => (
+                  <option key={st.id} value={st.id}>{st.name}</option>
+                ))}
+              </select>
+            </div>
+          )}
+          <fieldset className="rounded-md border border-neutral-200 p-3">
+            <legend className={`${label} px-1`}>Encuesta de debate (opcional)</legend>
+            <input name="poll_question" defaultValue={poll?.question} maxLength={200} placeholder="Pregunta, ej.: ¿Quién gana el clásico?" className={input} aria-label="Pregunta de la encuesta" />
+            <div className="grid gap-2 sm:grid-cols-2 mt-2">
+              {[0, 1, 2, 3].map((i) => (
+                <input
+                  key={i}
+                  name={`poll_option_${i}`}
+                  defaultValue={poll?.options[i]}
+                  maxLength={120}
+                  placeholder={`Opción ${i + 1}${i > 1 ? " (opcional)" : ""}`}
+                  aria-label={`Opción ${i + 1} de la encuesta`}
+                  className={input}
+                />
+              ))}
+            </div>
+            <p className="text-xs text-neutral-500 mt-1">Deje la pregunta vacía para quitar la encuesta. Cambiar las opciones no borra los votos.</p>
+          </fieldset>
+          <div>
+            <label htmlFor="correction" className={label}>Fe de erratas</label>
+            <textarea id="correction" name="correction" rows={2} maxLength={1000} defaultValue={post?.correction} placeholder="Si corrigió un error después de publicar, explíquelo aquí. Se muestra con la fecha al final de la nota." className={input} />
+          </div>
           <div>
             <label htmlFor="slug" className={label}>Dirección web</label>
             <div className="flex items-center mt-1 text-sm text-neutral-500">
@@ -271,10 +318,21 @@ export function PostEditor({
           <span className="hidden sm:inline text-xs text-neutral-500 mr-auto">
             {pending ? "Guardando…" : dirty ? "Cambios sin guardar" : autoMsg ?? (published ? "Publicada" : postId ? "Borrador" : "Nueva")}
           </span>
-          {published && post && (
+          {published && post ? (
             <Link href={`/articulos/${post.slug}`} target="_blank" className="px-3 py-2.5 rounded-md text-sm font-semibold border border-neutral-300">
               Ver
             </Link>
+          ) : (
+            postId && (
+              <Link
+                href={`/admin/vista-previa/${postId}`}
+                target="_blank"
+                title="Muestra la última versión guardada"
+                className="px-3 py-2.5 rounded-md text-sm font-semibold border border-neutral-300"
+              >
+                Vista previa
+              </Link>
+            )
           )}
           {published ? (
             <button type="submit" name="intent" value="unpublish" disabled={pending} className="px-3 py-2.5 rounded-md text-sm font-semibold border border-neutral-300 disabled:opacity-50">

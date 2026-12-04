@@ -4,6 +4,10 @@ import { adminClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/format";
 import { Flash } from "./Flash";
 
+function daysAgoIso(n: number) {
+  return new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+}
+
 export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
   const ctx = await adminClient();
   const sp = await searchParams;
@@ -14,7 +18,20 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
     .order("updated_at", { ascending: false })
     .limit(100);
   if (filter) q = q.eq("status", filter);
-  const { data: posts, error } = await q;
+  const since7 = daysAgoIso(7);
+  const [{ data: posts, error }, { data: views }] = await Promise.all([
+    q,
+    ctx!.supabase.from("post_views").select("post_id, day, views").limit(10000),
+  ]);
+  // 16. Visitas por publicación (propias, sin cookies)
+  const total = new Map<string, number>();
+  let week = 0;
+  let all = 0;
+  for (const v of views ?? []) {
+    total.set(v.post_id, (total.get(v.post_id) ?? 0) + v.views);
+    all += v.views;
+    if (v.day >= since7) week += v.views;
+  }
 
   const tabs = [
     { key: undefined, label: "Todas" },
@@ -34,6 +51,16 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
           + Nueva
         </Link>
       </div>
+      <dl className="mt-4 grid grid-cols-2 gap-3">
+        <div className="rounded-lg bg-white p-4">
+          <dt className="text-xs uppercase tracking-wider text-neutral-500">Lecturas últimos 7 días</dt>
+          <dd className="font-display font-black text-3xl">{week.toLocaleString("es-CR")}</dd>
+        </div>
+        <div className="rounded-lg bg-white p-4">
+          <dt className="text-xs uppercase tracking-wider text-neutral-500">Lecturas en total</dt>
+          <dd className="font-display font-black text-3xl">{all.toLocaleString("es-CR")}</dd>
+        </div>
+      </dl>
       <nav aria-label="Filtrar" className="mt-4 flex gap-2">
         {tabs.map((t) => (
           <Link
@@ -79,7 +106,7 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
                   <p className="text-xs text-neutral-500 mt-0.5">
                     {cat ? `${cat} · ` : ""}
                     {p.status === "published"
-                      ? `Publicada ${formatDate(p.published_at, true)}`
+                      ? `Publicada ${formatDate(p.published_at, true)} · ${(total.get(p.id) ?? 0).toLocaleString("es-CR")} lecturas`
                       : `Editada ${formatDate(p.updated_at, true)}`}
                   </p>
                 </Link>

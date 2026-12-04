@@ -30,6 +30,14 @@ export async function savePost(_prev: SaveState, formData: FormData): Promise<Sa
   const id = String(formData.get("id") ?? "") || null;
   const intent = String(formData.get("intent") ?? "draft"); // draft | publish | unpublish | autosave
   const author_id = String(formData.get("author_id") ?? "") || null;
+  const kindRaw = String(formData.get("kind") ?? "noticia");
+  const kind = ["noticia", "analisis", "opinion", "entrevista", "cronica"].includes(kindRaw) ? kindRaw : "noticia";
+  const correction = String(formData.get("correction") ?? "").trim().slice(0, 1000);
+  const stadium_id = String(formData.get("stadium_id") ?? "") || null;
+  const pollQuestion = String(formData.get("poll_question") ?? "").trim().slice(0, 200);
+  const pollOptions = [0, 1, 2, 3]
+    .map((i) => String(formData.get(`poll_option_${i}`) ?? "").trim().slice(0, 120))
+    .filter(Boolean);
   const title = String(formData.get("title") ?? "").trim();
   const excerpt = String(formData.get("excerpt") ?? "").trim();
   const body_html = cleanHtml(String(formData.get("body_html") ?? ""));
@@ -52,9 +60,13 @@ export async function savePost(_prev: SaveState, formData: FormData): Promise<Sa
     if (cover_url && !cover_alt) return { error: "Describa la imagen principal (texto alternativo)." };
   }
 
-  if (intent === "autosave" && id) {
-    const { data: cur } = await supabase.from("posts").select("status").eq("id", id).maybeSingle();
-    if (cur?.status === "published") return {};
+  if (pollQuestion && pollOptions.length < 2) return intent === "autosave" ? {} : { error: "La encuesta necesita al menos 2 opciones." };
+
+  let current: { status: string; correction: string } | null = null;
+  if (id) {
+    const { data: cur } = await supabase.from("posts").select("status, correction").eq("id", id).maybeSingle();
+    current = cur;
+    if (intent === "autosave" && cur?.status === "published") return {};
   }
 
   // Asegura un slug único.
@@ -83,7 +95,10 @@ export async function savePost(_prev: SaveState, formData: FormData): Promise<Sa
 
   const row: Record<string, unknown> = {
     title, slug, excerpt, body_html, cover_url, cover_alt, cover_credit, category_id, featured, author_id,
+    kind, correction, stadium_id,
   };
+  // La fecha de la fe de erratas se marca cuando el texto cambia.
+  if (correction !== (current?.correction ?? "")) row.correction_at = correction ? new Date().toISOString() : null;
   if (author) row.author = author;
   if (status) row.status = status;
   if (published_at !== undefined) row.published_at = published_at;
@@ -96,6 +111,20 @@ export async function savePost(_prev: SaveState, formData: FormData): Promise<Sa
     const { data, error } = await supabase.from("posts").insert(row).select("id").single();
     if (error) return { error: `No se pudo guardar: ${error.message}` };
     savedId = data.id;
+  }
+
+  // Encuesta de la publicación
+  if (savedId) {
+    if (pollQuestion) {
+      const { data: existing } = await supabase.from("polls").select("id, question, options").eq("post_id", savedId).maybeSingle();
+      if (!existing) {
+        await supabase.from("polls").insert({ post_id: savedId, question: pollQuestion, options: pollOptions });
+      } else if (existing.question !== pollQuestion || JSON.stringify(existing.options) !== JSON.stringify(pollOptions)) {
+        await supabase.from("polls").update({ question: pollQuestion, options: pollOptions }).eq("id", existing.id);
+      }
+    } else {
+      await supabase.from("polls").delete().eq("post_id", savedId);
+    }
   }
 
   if (featured && savedId && intent === "publish") {
@@ -157,6 +186,8 @@ export async function saveVideo(_prev: SaveState, formData: FormData): Promise<S
 
   const row = {
     title, description, url, platform, status,
+    author_id: String(formData.get("author_id") ?? "") || null,
+    stadium_id: String(formData.get("stadium_id") ?? "") || null,
     published_at: publishedLocal ? crLocalToIso(publishedLocal) : new Date().toISOString(),
   };
 
@@ -168,6 +199,8 @@ export async function saveVideo(_prev: SaveState, formData: FormData): Promise<S
     if (error) return { error: `No se pudo guardar: ${error.message}` };
   }
   revalidatePublic();
+  revalidatePath("/estadios");
+  revalidatePath("/estadios/[slug]", "page");
   revalidatePath("/admin/videos");
   if (id) return { ok: true, message: "Video actualizado.", at: Date.now() };
   redirect(`/admin/videos?ok=${encodeURIComponent("Video agregado.")}`);

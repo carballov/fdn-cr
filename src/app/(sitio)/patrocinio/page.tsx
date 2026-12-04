@@ -51,6 +51,16 @@ export default function Patrocinio() {
                   </li>
                 ))}
               </ul>
+              {sp.phone && (
+                <a
+                  href={`https://wa.me/${sp.phone.replace(/\D/g, "")}`}
+                  target="_blank"
+                  rel="noopener noreferrer sponsored"
+                  className="mt-3 inline-flex items-center gap-2 self-start rounded-full bg-[#25D366] px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
+                >
+                  WhatsApp {sp.phone}
+                </a>
+              )}
             </li>
           ))}
         </ul>

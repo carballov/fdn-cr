@@ -8,13 +8,17 @@ export default async function EditarVideo({ params }: PageProps<"/admin/videos/[
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const ctx = await adminClient();
+  const [{ data: authors }, { data: stadiums }] = await Promise.all([
+    ctx!.supabase.from("authors").select("id, name").order("sort_order"),
+    ctx!.supabase.from("stadiums").select("id, name").order("name"),
+  ]);
   const { data } = await ctx!.supabase.from("videos").select("*").eq("id", id).maybeSingle();
   if (!data) notFound();
   return (
     <div>
       <Link href="/admin/videos" className="text-sm font-semibold text-rojo">← Videos</Link>
       <h1 className="font-display font-black text-2xl my-4">Editar video</h1>
-      <VideoForm video={data as Video} />
+      <VideoForm video={data as Video} authors={authors ?? []} stadiums={stadiums ?? []} />
     </div>
   );
 }

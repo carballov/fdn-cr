@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { publicClient } from "@/lib/supabase/public";
+import { writeClient } from "@/lib/supabase/service";
 
 // 24. Importa automáticamente los videos nuevos del canal de YouTube de FDN.
 // Vercel Cron llama a esta ruta una vez al día con el token CRON_SECRET.
@@ -38,11 +38,13 @@ export async function GET(request: Request) {
     };
   });
 
-  const supabase = publicClient();
+  // Con SUPABASE_SECRET_KEY la función solo es ejecutable desde el servidor (B-04).
+  const supabase = writeClient();
   let added = 0;
   const errors: string[] = [];
   for (const v of entries) {
-    if (!v.id) continue;
+    // Solo IDs de YouTube válidos: la URL se arma aquí, nunca se copia del feed.
+    if (!/^[\w-]{6,20}$/.test(v.id)) continue;
     const { data, error } = await supabase.rpc("import_youtube_video", {
       p_token: secret,
       p_title: v.title,

@@ -1,5 +1,5 @@
 "use server";
-import { publicClient } from "@/lib/supabase/public";
+import { writeClient } from "@/lib/supabase/service";
 
 export type ContactState = { ok: boolean; error?: string; fields?: Record<string, string> };
 
@@ -21,7 +21,7 @@ export async function sendMessage(_prev: ContactState, formData: FormData): Prom
   if (message.length < 5 || message.length > 5000)
     return { ok: false, error: "El mensaje debe tener entre 5 y 5000 caracteres.", fields };
 
-  const { error } = await publicClient().from("messages").insert({ name, email, subject, message });
+  const { error } = await writeClient().from("messages").insert({ name, email, subject, message });
   if (error) {
     console.error("[contacto]", error.message);
     return { ok: false, error: "No se pudo enviar el mensaje. Intente de nuevo en unos minutos.", fields };

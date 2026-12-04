@@ -1,5 +1,6 @@
 "use server";
 import { publicClient } from "@/lib/supabase/public";
+import { writeClient } from "@/lib/supabase/service";
 
 export type SubState = { ok?: boolean; error?: string };
 
@@ -7,7 +8,7 @@ export async function subscribe(_prev: SubState, formData: FormData): Promise<Su
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   if (formData.get("website")) return { ok: true };
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 200) return { error: "Revise el correo." };
-  const { error } = await publicClient().from("subscribers").insert({ email });
+  const { error } = await writeClient().from("subscribers").insert({ email });
   // Si ya estaba suscrito (correo repetido) también respondemos que quedó listo.
   if (error && error.code !== "23505") {
     console.error("[boletin]", error.message);

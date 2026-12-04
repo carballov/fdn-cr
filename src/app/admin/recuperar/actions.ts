@@ -2,12 +2,16 @@
 import { redirect } from "next/navigation";
 import { serverClient } from "@/lib/supabase/server";
 import { site } from "@/lib/site";
+import { allow, TOO_MANY } from "@/lib/ratelimit";
+import { clientInfo } from "@/lib/request-info";
 
 export type RecoverState = { sent?: boolean; error?: string };
 
 export async function requestReset(_prev: RecoverState, formData: FormData): Promise<RecoverState> {
   const email = String(formData.get("email") ?? "").trim();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: "Escriba un correo válido." };
+  const { ip } = await clientInfo();
+  if (!(await allow("reset", ip))) return { error: TOO_MANY };
   const supabase = await serverClient();
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo: `${site.url}/admin/auth/confirm?next=/admin/nueva-clave`,

@@ -3,6 +3,9 @@ import { publicClient } from "@/lib/supabase/public";
 import { serviceClient, writeClient } from "@/lib/supabase/service";
 import { buildConfirmEmail, buildUnsubscribeLinkEmail } from "@/lib/newsletter";
 import { mailReady, sendOne } from "@/lib/mailer";
+import { allow, TOO_MANY } from "@/lib/ratelimit";
+import { clientInfo } from "@/lib/request-info";
+import { BOT_CHECK_FAILED, verifyTurnstile } from "@/lib/turnstile";
 
 // pending = se envió (o se habría enviado) un correo con un enlace que la persona debe abrir.
 export type SubState = { ok?: boolean; pending?: boolean; error?: string };
@@ -16,6 +19,9 @@ export async function subscribe(_prev: SubState, formData: FormData): Promise<Su
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   if (formData.get("website")) return { ok: true, pending: true };
   if (!EMAIL_RE.test(email) || email.length > 200) return { error: "Revise el correo." };
+  const { ip } = await clientInfo();
+  if (!(await verifyTurnstile(formData, ip))) return { error: BOT_CHECK_FAILED };
+  if (!(await allow("newsletter", ip))) return { error: TOO_MANY };
   const { error } = await writeClient().from("subscribers").insert({ email });
   // Si ya estaba suscrito (correo repetido) seguimos igual, sin revelar si existía.
   if (error && error.code !== "23505") {
@@ -64,6 +70,8 @@ export async function subscribe(_prev: SubState, formData: FormData): Promise<Su
 export async function unsubscribe(_prev: SubState, formData: FormData): Promise<SubState> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   if (!EMAIL_RE.test(email)) return { error: "Revise el correo." };
+  const { ip } = await clientInfo();
+  if (!(await allow("newsletter", ip))) return { error: TOO_MANY };
   const svc = serviceClient();
   if (svc) {
     const { data, error } = await svc.from("subscribers").select("unsubscribe_token").eq("email", email).maybeSingle();

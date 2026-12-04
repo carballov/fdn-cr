@@ -1,6 +1,8 @@
 "use server";
 import { redirect } from "next/navigation";
 import { serverClient } from "@/lib/supabase/server";
+import { allow, TOO_MANY } from "@/lib/ratelimit";
+import { clientInfo } from "@/lib/request-info";
 
 export type LoginState = { error?: string; email?: string };
 
@@ -8,6 +10,8 @@ export async function signIn(_prev: LoginState, formData: FormData): Promise<Log
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   if (!email || !password) return { error: "Escriba su correo y contraseña.", email };
+  const { ip } = await clientInfo();
+  if (!(await allow("login", ip)) || !(await allow("loginEmail", email.toLowerCase()))) return { error: TOO_MANY, email };
 
   const supabase = await serverClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });

@@ -5,6 +5,7 @@ import { adminClient } from "@/lib/supabase/server";
 import { cleanHtml } from "@/lib/sanitize";
 import { crLocalToIso, slugify } from "@/lib/format";
 import { detectPlatform } from "@/lib/embed";
+import { cleanImageUrl, isProjectStorageUrl } from "@/lib/urls";
 
 async function requireAdmin() {
   const ctx = await adminClient();
@@ -19,6 +20,12 @@ function revalidatePublic(slug?: string) {
   revalidatePath("/videos");
   revalidatePath("/sitemap.xml");
   if (slug) revalidatePath(`/articulos/${slug}`);
+}
+
+// Registra el detalle técnico en el servidor y devuelve un mensaje genérico (I-02).
+function dbFail(where: string, error: { message?: string; code?: string } | unknown, msg = "No se pudo guardar. Intente de nuevo; si sigue fallando, avise al equipo técnico.") {
+  console.error(`[admin] ${where}:`, error);
+  return { error: msg };
 }
 
 export type SaveState = { ok?: boolean; error?: string; message?: string; id?: string; at?: number };
@@ -43,7 +50,8 @@ export async function savePost(_prev: SaveState, formData: FormData): Promise<Sa
   const title = String(formData.get("title") ?? "").trim();
   const excerpt = String(formData.get("excerpt") ?? "").trim();
   const body_html = cleanHtml(String(formData.get("body_html") ?? ""));
-  const cover_url = String(formData.get("cover_url") ?? "").trim() || null;
+  const cover_url = cleanImageUrl(String(formData.get("cover_url") ?? ""));
+  if (cover_url === "invalid") return { error: "La imagen principal debe subirse desde el panel." };
   const cover_alt = String(formData.get("cover_alt") ?? "").trim();
   const cover_credit = String(formData.get("cover_credit") ?? "").trim();
   const category_id = String(formData.get("category_id") ?? "") || null;
@@ -108,10 +116,10 @@ export async function savePost(_prev: SaveState, formData: FormData): Promise<Sa
   let savedId = id;
   if (id) {
     const { error } = await supabase.from("posts").update(row).eq("id", id);
-    if (error) return { error: `No se pudo guardar: ${error.message}` };
+    if (error) return dbFail("savePost update", error);
   } else {
     const { data, error } = await supabase.from("posts").insert(row).select("id").single();
-    if (error) return { error: `No se pudo guardar: ${error.message}` };
+    if (error) return dbFail("savePost insert", error);
     savedId = data.id;
   }
 
@@ -171,7 +179,7 @@ export async function createCategory(name: string): Promise<{ id?: string; name?
   const { data: existing } = await supabase.from("categories").select("id, name").eq("slug", slug).maybeSingle();
   if (existing) return existing;
   const { data, error } = await supabase.from("categories").insert({ name: clean, slug }).select("id, name").single();
-  if (error) return { error: error.message };
+  if (error) return dbFail("createCategory", error, "No se pudo crear la categoría.");
   revalidatePath("/articulos");
   return data;
 }
@@ -190,6 +198,8 @@ export async function saveVideo(_prev: SaveState, formData: FormData): Promise<S
 
   if (!title) return { error: "El título es obligatorio." };
   if (!url) return { error: "Pegue un enlace o suba un archivo de video." };
+  if (!/^https:\/\//.test(url)) return { error: "El enlace debe empezar con https://" };
+  if (uploaded && !isProjectStorageUrl(url)) return { error: "El video subido no es válido. Súbalo de nuevo desde el panel." };
   const platform = uploaded ? "upload" : detectPlatform(url);
   if (!platform) return { error: "El enlace debe ser de YouTube, TikTok o Instagram." };
 
@@ -204,10 +214,10 @@ export async function saveVideo(_prev: SaveState, formData: FormData): Promise<S
   let videoId = id;
   if (id) {
     const { error } = await supabase.from("videos").update(row).eq("id", id);
-    if (error) return { error: `No se pudo guardar: ${error.message}` };
+    if (error) return dbFail("saveVideo update", error);
   } else {
     const { data, error } = await supabase.from("videos").insert(row).select("id").single();
-    if (error) return { error: `No se pudo guardar: ${error.message}` };
+    if (error) return dbFail("saveVideo insert", error);
     videoId = data.id;
   }
   if (videoId) {
@@ -261,7 +271,8 @@ export async function saveAuthor(_prev: SaveState, formData: FormData): Promise<
   const name = String(formData.get("name") ?? "").trim();
   const role = String(formData.get("role") ?? "").trim();
   const bio = String(formData.get("bio") ?? "").trim();
-  const photo_url = String(formData.get("photo_url") ?? "").trim() || null;
+  const photo_url = cleanImageUrl(String(formData.get("photo_url") ?? ""));
+  if (photo_url === "invalid") return { error: "La foto debe subirse desde el panel." };
   const instagram = String(formData.get("instagram") ?? "").trim().replace(/^@/, "").replace(/^https?:\/\/(www\.)?instagram\.com\//, "").replace(/\/.*$/, "");
   const bio_draft = formData.get("bio_approved") !== "on";
   const active = formData.get("active") === "on";
@@ -274,7 +285,7 @@ export async function saveAuthor(_prev: SaveState, formData: FormData): Promise<
   const row = { name, role, bio, photo_url, instagram, bio_draft, active, sort_order };
   if (id) {
     const { error } = await supabase.from("authors").update(row).eq("id", id);
-    if (error) return { error: `No se pudo guardar: ${error.message}` };
+    if (error) return dbFail("saveAuthor update", error);
     // Mantiene el nombre de texto de sus publicaciones al día.
     await supabase.from("posts").update({ author: name }).eq("author_id", id);
   } else {
@@ -282,7 +293,7 @@ export async function saveAuthor(_prev: SaveState, formData: FormData): Promise<
     const { data: clash } = await supabase.from("authors").select("id").eq("slug", slug).maybeSingle();
     if (clash) slug = `${slug}-${Date.now().toString(36).slice(-4)}`;
     const { error } = await supabase.from("authors").insert({ ...row, slug });
-    if (error) return { error: `No se pudo guardar: ${error.message}` };
+    if (error) return dbFail("saveAuthor insert", error);
   }
   revalidatePath("/sobre");
   revalidatePath("/contacto");
@@ -308,7 +319,7 @@ export async function saveTag(_prev: SaveState, formData: FormData): Promise<Sav
   const slug = slugify(name);
   if (!name || !slug) return { error: "Escriba un nombre." };
   const { error } = await supabase.from("tags").insert({ name, slug, kind, keywords: keywords.length ? keywords : [name.toLowerCase()] });
-  if (error) return { error: error.code === "23505" ? "Ya existe una etiqueta con ese nombre." : error.message };
+  if (error) return { error: error.code === "23505" ? "Ya existe una etiqueta con ese nombre." : dbFail("saveTag", error, "No se pudo crear la etiqueta.").error };
   revalidatePath("/admin/etiquetas");
   revalidatePath("/equipos");
   return { ok: true, message: `Etiqueta "${name}" creada.`, at: Date.now() };
@@ -326,7 +337,7 @@ export async function addLiveEntry(_prev: SaveState, formData: FormData): Promis
   if (!text) return { error: "Escriba lo que pasó." };
   if (text.length > 1000) return { error: "Máximo 1000 caracteres." };
   const { error } = await supabase.from("live_entries").insert({ post_id, minute, text, highlight });
-  if (error) return { error: error.message };
+  if (error) return dbFail("addLiveEntry", error, "No se pudo publicar la entrada.");
   revalidatePath(`/admin/envivo/${post_id}`);
   return { ok: true, message: "Publicado.", at: Date.now() };
 }
@@ -378,6 +389,6 @@ export async function sendNewsletter(_prev: SaveState, formData: FormData): Prom
     }
     return { ok: true, message: `Boletín enviado a ${emails.length} suscriptores.`, at: Date.now() };
   } catch (e) {
-    return { error: `Gmail rechazó el envío: ${(e as Error).message}` };
+    return dbFail("sendNewsletter", e, "El correo rechazó el envío. Revise la configuración del boletín o intente más tarde.");
   }
 }

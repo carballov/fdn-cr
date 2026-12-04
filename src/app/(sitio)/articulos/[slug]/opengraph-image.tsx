@@ -2,6 +2,7 @@ import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { authorName, getPostBySlug } from "@/lib/data";
+import { isProjectStorageUrl } from "@/lib/urls";
 
 export const alt = "FDN Costa Rica";
 export const size = { width: 1200, height: 630 };
@@ -19,6 +20,9 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   ]);
   const logoSrc = `data:image/jpeg;base64,${logo.toString("base64")}`;
 
+  // Solo se descargan portadas del Storage del proyecto (evita pedir URLs arbitrarias desde el servidor).
+  const cover = post?.cover_url && isProjectStorageUrl(post.cover_url) ? post.cover_url : null;
+
   const title = post?.title ?? "FDN Costa Rica";
   const category = post?.category?.name ?? "Fútbol • Debate • Noticias";
   const author = post ? authorName(post) : "";
@@ -27,10 +31,10 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: "#0b0b0c" }}>
-        {post?.cover_url && (
+        {cover && (
            
           <img
-            src={post.cover_url}
+            src={cover}
             alt=""
             width={1200}
             height={630}
@@ -42,12 +46,12 @@ export default async function Image({ params }: { params: Promise<{ slug: string
             position: "absolute",
             inset: 0,
             display: "flex",
-            background: post?.cover_url
+            background: cover
               ? "linear-gradient(180deg, rgba(11,11,12,0.15) 0%, rgba(11,11,12,0.55) 45%, rgba(11,11,12,0.95) 100%)"
               : "#0b0b0c",
           }}
         />
-        {!post?.cover_url && (
+        {!cover && (
           <div
             style={{
               position: "absolute",
@@ -101,7 +105,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
             >
               {category}
             </div>
-            <div style={{ display: "flex", fontSize, fontWeight: 800, lineHeight: 1.08, maxWidth: post?.cover_url ? 1080 : 900 }}>{title}</div>
+            <div style={{ display: "flex", fontSize, fontWeight: 800, lineHeight: 1.08, maxWidth: cover ? 1080 : 900 }}>{title}</div>
             {author && <div style={{ display: "flex", fontSize: 24, opacity: 0.85 }}>Por {author}</div>}
           </div>
         </div>

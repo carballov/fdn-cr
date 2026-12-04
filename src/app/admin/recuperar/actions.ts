@@ -25,7 +25,7 @@ export type NewPasswordState = { error?: string };
 export async function setNewPassword(_prev: NewPasswordState, formData: FormData): Promise<NewPasswordState> {
   const password = String(formData.get("password") ?? "");
   const confirm = String(formData.get("confirm") ?? "");
-  if (password.length < 10) return { error: "La contraseña debe tener al menos 10 caracteres." };
+  if (password.length < 12) return { error: "La contraseña debe tener al menos 12 caracteres." };
   if (password !== confirm) return { error: "Las contraseñas no coinciden." };
   const supabase = await serverClient();
   const { error } = await supabase.auth.updateUser({ password });

@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 
 // Cliente con la sesión del usuario (panel de administración).
 export async function serverClient() {
@@ -36,4 +37,11 @@ export async function adminClient() {
   const { data: isAdmin } = await supabase.rpc("is_admin");
   if (!isAdmin) return null;
   return { supabase, user };
+}
+
+// Para páginas del panel: cada página valida por sí misma (no depende solo del layout).
+export async function requireAdminPage() {
+  const ctx = await adminClient();
+  if (!ctx) redirect("/admin/login");
+  return ctx;
 }

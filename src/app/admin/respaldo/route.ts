@@ -12,7 +12,8 @@ export async function GET() {
   const out: Record<string, unknown> = { generado: new Date().toISOString(), sitio: "FDN Costa Rica" };
   for (const t of TABLES) {
     const { data, error } = await ctx.supabase.from(t).select("*").limit(50000);
-    out[t] = error ? { error: error.message } : data;
+    if (error) console.error(`[respaldo] ${t}:`, error);
+    out[t] = error ? { error: "No se pudo leer esta tabla." } : data;
   }
   const day = new Date().toISOString().slice(0, 10);
   return new Response(JSON.stringify(out, null, 2), {

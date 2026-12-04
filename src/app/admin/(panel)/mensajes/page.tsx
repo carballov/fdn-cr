@@ -1,12 +1,12 @@
-import { adminClient } from "@/lib/supabase/server";
+import { requireAdminPage } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/format";
 import { MessageActions } from "./MessageActions";
 
 type Msg = { id: string; name: string; email: string; subject: string; message: string; read: boolean; created_at: string };
 
 export default async function Mensajes() {
-  const ctx = await adminClient();
-  const { data, error } = await ctx!.supabase.from("messages").select("*").order("created_at", { ascending: false }).limit(200);
+  const ctx = await requireAdminPage();
+  const { data, error } = await ctx.supabase.from("messages").select("*").order("created_at", { ascending: false }).limit(200);
   const msgs = (data ?? []) as Msg[];
   return (
     <div>
@@ -14,7 +14,7 @@ export default async function Mensajes() {
         <h1 className="font-display font-black text-2xl">Mensajes</h1>
         <a href="/admin/boletin" className="text-sm font-semibold text-rojo">Suscriptores del boletín →</a>
       </div>
-      {error && <p className="text-rojo">Error al cargar: {error.message}</p>}
+      {error && <p className="text-rojo">No se pudieron cargar los mensajes. Recargue la página.</p>}
       {msgs.length === 0 ? (
         <p className="rounded-lg bg-white p-8 text-center text-neutral-600">No hay mensajes todavía.</p>
       ) : (

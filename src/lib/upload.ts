@@ -27,7 +27,10 @@ export async function uploadImage(file: File, folder = "posts"): Promise<string>
   const { error } = await supabase.storage
     .from("media")
     .upload(p, compressed, { contentType: compressed.type, cacheControl: "31536000", upsert: false });
-  if (error) throw new Error(`No se pudo subir la imagen: ${error.message}`);
+  if (error) {
+    console.error("[subida imagen]", error);
+    throw new Error("No se pudo subir la imagen. Intente de nuevo.");
+  }
   return supabase.storage.from("media").getPublicUrl(p).data.publicUrl;
 }
 
@@ -41,6 +44,9 @@ export async function uploadVideo(file: File, onProgress?: (msg: string) => void
   const { error } = await supabase.storage
     .from("media")
     .upload(p, file, { contentType: file.type, cacheControl: "31536000", upsert: false });
-  if (error) throw new Error(`No se pudo subir el video: ${error.message}`);
+  if (error) {
+    console.error("[subida video]", error);
+    throw new Error("No se pudo subir el video. Intente de nuevo.");
+  }
   return supabase.storage.from("media").getPublicUrl(p).data.publicUrl;
 }

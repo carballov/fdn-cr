@@ -1,9 +1,9 @@
-import { adminClient } from "@/lib/supabase/server";
+import { requireAdminPage } from "@/lib/supabase/server";
 import { TagForm } from "./TagForm";
 
 export default async function AdminEtiquetas() {
-  const ctx = await adminClient();
-  const { data } = await ctx!.supabase.from("tags").select("id, slug, name, kind, keywords").order("kind").order("name");
+  const ctx = await requireAdminPage();
+  const { data } = await ctx.supabase.from("tags").select("id, slug, name, kind, keywords").order("kind").order("name");
   return (
     <div className="space-y-6">
       <h1 className="font-display font-black text-2xl">Etiquetas</h1>

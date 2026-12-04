@@ -2,13 +2,15 @@
  * Envío ÚNICO del correo de reconfirmación a los suscriptores que existían antes de la
  * doble confirmación (migraciones 20261205010000 y 20261205010500).
  *
- *   Prueba (un solo correo, enlaces de ejemplo):  TEST_TO=su@correo.com npx tsx scripts/reconfirmar-suscriptores.ts
- *   Envío real (una sola vez):                     npx tsx scripts/reconfirmar-suscriptores.ts
+ *   Vista previa local (sin claves, sin envío):  npm run boletin:vista-previa
+ *   Prueba (un solo correo, enlaces de ejemplo): npm run boletin:prueba -- su@correo.com
+ *   Envío real (una sola vez):                    npm run boletin:enviar
+ *   Sin argumentos solo muestra la ayuda: nunca envía por accidente.
  *
  * Solo LEE la tabla subscribers; no modifica ningún dato. Instrucciones: scripts/COMO-RECONFIRMAR.md
  * No importa nada de src/lib (que usa "server-only" y alias "@/"): duplica lo mínimo.
  */
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import { createClient } from "@supabase/supabase-js";
@@ -158,21 +160,70 @@ async function fetchPending(): Promise<Subscriber[]> {
   return all;
 }
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PREVIEW_PATH = resolve(process.cwd(), "vista-previa-reconfirmacion.html");
+
+type Mode = { kind: "preview" } | { kind: "test"; to: string } | { kind: "send" } | { kind: "help" };
+
+// Modos por argumento (funcionan igual en Mac, Linux y Windows):
+//   --vista-previa        genera un HTML local; no envía nada ni necesita claves
+//   --prueba correo@x     un solo correo a esa dirección; no lee la base de datos
+//   --enviar              envío real a todos los pendientes (una sola vez)
+// TEST_TO=correo sigue funcionando como sinónimo de --prueba.
+function parseMode(argv: string[], env: NodeJS.ProcessEnv): Mode {
+  if (argv.includes("--vista-previa")) return { kind: "preview" };
+  const i = argv.indexOf("--prueba");
+  if (i !== -1) return { kind: "test", to: (argv[i + 1] ?? "").trim() };
+  if (env.TEST_TO?.trim()) return { kind: "test", to: env.TEST_TO.trim() };
+  if (argv.includes("--enviar")) return { kind: "send" };
+  return { kind: "help" };
+}
+
+function printHelp() {
+  console.log(`Uso:
+  npm run boletin:vista-previa                 Crea vista-previa-reconfirmacion.html (no envía nada)
+  npm run boletin:prueba -- su@correo.com      Envía UN correo de prueba solo a usted
+  npm run boletin:enviar                       Envío real a todos los pendientes (UNA sola vez)
+
+Guía completa: scripts/COMO-RECONFIRMAR.md`);
+}
+
 async function main() {
   loadEnvLocal();
-  const testTo = process.env.TEST_TO?.trim();
+  const mode = parseMode(process.argv.slice(2), process.env);
+
+  if (mode.kind === "help") {
+    printHelp();
+    process.exitCode = 1;
+    return;
+  }
+
   const tpl = loadTemplate();
-  const pending = await fetchPending();
-  const sender = makeSender();
 
-  console.log(`Proveedor de correo: ${sender.provider}`);
-  console.log(`Suscriptores sin confirmar con enlace vigente: ${pending.length}`);
+  if (mode.kind === "preview") {
+    // Vista previa: escribe el correo tal cual se verá, con enlaces de ejemplo. Sin claves ni envío.
+    const m = buildMail("vista-previa@ejemplo.com", tpl, SAMPLE_TOKEN, SAMPLE_TOKEN);
+    writeFileSync(PREVIEW_PATH, m.html, "utf8");
+    console.log(`Vista previa creada: ${PREVIEW_PATH}`);
+    console.log(`Asunto: ${m.subject}`);
+    console.log("Ábrala con doble clic (se abre en el navegador). No se envió ningún correo.");
+    return;
+  }
 
-  if (testTo) {
-    // Modo de prueba: un solo correo a TEST_TO con enlaces de ejemplo (no confirma ni da de baja a nadie real).
-    console.log(`MODO DE PRUEBA: se envía un único correo a ${mask(testTo)}. No se escribe a ningún suscriptor.`);
+  if (mode.kind === "test") {
+    // Modo de prueba: un solo correo con enlaces de ejemplo. No lee la base de datos,
+    // así que funciona aunque todavía no estén aplicadas las migraciones ni SUPABASE_SECRET_KEY.
+    if (!EMAIL_RE.test(mode.to)) {
+      throw new Error("Escriba su correo después de --prueba, por ejemplo: npm run boletin:prueba -- su@correo.com");
+    }
+    const sender = makeSender();
+    console.log(`Proveedor de correo: ${sender.provider}`);
+    console.log(`MODO DE PRUEBA: se envía un único correo a ${mask(mode.to)}. No se escribe a ningún suscriptor.`);
+    const m = buildMail(mode.to, tpl, SAMPLE_TOKEN, SAMPLE_TOKEN);
+    m.subject = `[PRUEBA] ${m.subject}`;
+    m.idempotencyKey = `reconfirmacion-prueba-${randomUUID()}`; // permite repetir la prueba las veces que haga falta
     try {
-      await sender.send(buildMail(testTo, tpl, SAMPLE_TOKEN, SAMPLE_TOKEN));
+      await sender.send(m);
       console.log("Correo de prueba enviado. Revise la bandeja de entrada (y la de spam).");
     } catch (e) {
       console.error("Falló el correo de prueba:", e instanceof Error ? e.message : e);
@@ -182,6 +233,11 @@ async function main() {
     }
     return;
   }
+
+  const pending = await fetchPending();
+  const sender = makeSender();
+  console.log(`Proveedor de correo: ${sender.provider}`);
+  console.log(`Suscriptores sin confirmar con enlace vigente: ${pending.length}`);
 
   if (pending.length === 0) {
     console.log("No hay a quién escribir. Fin.");

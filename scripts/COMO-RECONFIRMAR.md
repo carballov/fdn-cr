@@ -38,37 +38,47 @@ El script **solo lee** la lista de suscriptores. No cambia ni borra nada en la b
 4. **Node.js 20.12 o más reciente** instalado. Para ver la versión, escriba `node -v` en la terminal.
 5. Haber corrido `npm install` en la carpeta del proyecto al menos una vez.
 
-## 3. Primero, la prueba con un solo correo
+## 3. Primero, las pruebas (puede repetirlas las veces que quiera)
 
-Abra la terminal en la carpeta del proyecto y escriba (cambie el correo por el suyo):
+Las pruebas **no escriben a ningún suscriptor** y **no leen la base de datos**. Puede hacerlas **antes** de desplegar el PR 3 o de aplicar las migraciones, para revisar el correo con calma.
 
-```
-TEST_TO=su-correo@ejemplo.com npx tsx scripts/reconfirmar-suscriptores.ts
-```
+Los comandos son iguales en Mac, Linux y Windows. Ábralos en la terminal, dentro de la carpeta del proyecto.
 
-En Windows (PowerShell):
+### 3a. Vista previa en su computadora (no envía nada, no necesita claves)
 
 ```
-$env:TEST_TO="su-correo@ejemplo.com"; npx tsx scripts/reconfirmar-suscriptores.ts
+npm run boletin:vista-previa
 ```
 
-Esto manda **un solo correo, a usted**, y no escribe a ningún suscriptor. Revise:
-- que llegue a la bandeja de entrada y no a spam;
-- que se vea bien en el celular y en la computadora;
-- que el remitente y la dirección del pie sean correctos.
+Se crea el archivo `vista-previa-reconfirmacion.html` en la carpeta del proyecto. Ábralo con doble clic: verá el correo tal como lo recibirán los suscriptores. El archivo no se sube a GitHub.
+
+### 3b. Un correo de prueba a su propia bandeja
+
+Necesita en `.env.local` solo las claves del correo: `RESEND_API_KEY` y `NEWSLETTER_FROM`, o las de Gmail. **No** hace falta `SUPABASE_SECRET_KEY`.
+
+Escriba el comando cambiando el correo por el suyo. Fíjese en los dos guiones `--` antes del correo: son necesarios.
+
+```
+npm run boletin:prueba -- su-correo@ejemplo.com
+```
+
+- Llega **un solo correo, a usted**. El asunto empieza con **[PRUEBA]** para que lo distinga.
+- Revise que llegue a la bandeja de entrada y no a spam.
+- Revise que se vea bien en el celular y en la computadora.
+- Revise que el remitente y la dirección del pie sean correctos.
+- Puede hacer la prueba también con un correo de Gmail, uno de Outlook/Hotmail y uno de Yahoo, para ver cómo se ve en cada uno.
 
 Los enlaces del correo de prueba son de ejemplo. Si toca el botón, la página dirá que el enlace no es válido, y eso es lo esperado: así la prueba no confirma ni da de baja a nadie real.
 
-> En PowerShell, antes del envío real cierre la terminal o escriba `Remove-Item Env:TEST_TO`. Si no, el siguiente comando seguirá en modo de prueba.
-
 ## 4. El envío real (una sola vez)
 
-Cuando la prueba se vea bien:
+Cuando las pruebas se vean bien, y ya estén listos el PR 3, las migraciones y `SUPABASE_SECRET_KEY` (punto 2):
 
 ```
-npx tsx scripts/reconfirmar-suscriptores.ts
+npm run boletin:enviar
 ```
 
+- Si escribe el comando sin `boletin:enviar`, el script solo muestra la ayuda. **Nunca envía por accidente.**
 - Envía un correo por persona, uno tras otro, con medio segundo de pausa entre cada uno.
 - Con 100 personas tarda menos de 2 minutos.
 - No cierre la terminal hasta que aparezca el **Resumen**.

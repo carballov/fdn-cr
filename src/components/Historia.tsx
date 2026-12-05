@@ -1,6 +1,11 @@
 "use client";
 import { useState } from "react";
-import { momentos, titulos, trivia, type Momento, type Pregunta } from "@/lib/historia";
+import { momentos as todos, titulos, trivia, NIVELES, type Momento, type Nivel, type Pregunta } from "@/lib/historia";
+
+// Año de referencia: el último año que aparece (1930–1933 → 1933).
+const anio = (m: Momento) => Number(m.year.match(/\d{4}/g)!.at(-1));
+// Línea de tiempo siempre en orden cronológico.
+const momentos = [...todos].sort((a, b) => anio(a) - anio(b));
 
 const eras: { key: "todas" | Momento["era"]; label: string }[] = [
   { key: "todas", label: "Todo" },
@@ -102,8 +107,6 @@ function Titulos() {
   );
 }
 
-const RONDA = 5;
-
 function barajar<T>(arr: T[]): T[] {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {
@@ -113,37 +116,60 @@ function barajar<T>(arr: T[]): T[] {
   return a;
 }
 
-function nuevaRonda(): Pregunta[] {
-  return barajar(trivia)
-    .slice(0, RONDA)
+const btnRojo = "bg-rojo font-semibold px-4 py-2.5 rounded-md hover:bg-red-700";
+const NIVEL_MAX: Nivel = 3;
+
+function Insignia({ nivel }: { nivel: Nivel }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 text-xs uppercase tracking-widest text-white/80">
+      <span aria-hidden="true" className="flex gap-0.5">
+        {[1, 2, 3].map((k) => (
+          <span key={k} className={`h-2 w-4 rounded-sm ${k <= nivel ? "bg-rojo" : "bg-white/20"}`} />
+        ))}
+      </span>
+      Nivel {nivel} de 3 · {NIVELES[nivel]}
+    </span>
+  );
+}
+
+// ——— Trivia por niveles ———
+const POR_NIVEL = 5;
+const PARA_PASAR = 3; // aciertos mínimos para subir de nivel
+
+function rondaTrivia(nivel: Nivel): Pregunta[] {
+  return barajar(trivia.filter((t) => t.nivel === nivel))
+    .slice(0, POR_NIVEL)
     .map((t) => {
       const orden = barajar(t.options.map((_, k) => k));
       return { ...t, options: orden.map((k) => t.options[k]), answer: orden.indexOf(t.answer) };
     });
 }
 
-const btnRojo = "bg-rojo font-semibold px-4 py-2.5 rounded-md hover:bg-red-700";
-
 function Trivia() {
+  const [nivel, setNivel] = useState<Nivel>(1);
   const [ronda, setRonda] = useState<Pregunta[] | null>(null);
   const [i, setI] = useState(0);
   const [pick, setPick] = useState<number | null>(null);
   const [score, setScore] = useState(0);
+  const [total, setTotal] = useState(0);
 
-  const empezar = () => {
-    setRonda(nuevaRonda());
+  const jugar = (n: Nivel, acumulado = total) => {
+    setNivel(n);
+    setRonda(rondaTrivia(n));
     setI(0);
     setPick(null);
     setScore(0);
+    setTotal(acumulado);
   };
 
   if (!ronda) {
     return (
       <div>
         <p className="text-white/85">
-          {RONDA} preguntas al azar de un banco de {trivia.length}. Cada partida es distinta.
+          Tres niveles: fácil, intermedio y difícil. Acierte {PARA_PASAR} de {POR_NIVEL} para subir. Banco de {trivia.length} preguntas: cada
+          partida es distinta.
         </p>
-        <button type="button" onClick={empezar} className={`mt-4 ${btnRojo}`}>
+        <button type="button" onClick={() => jugar(1, 0)} className={`mt-4 ${btnRojo}`}>
           Empezar
         </button>
       </div>
@@ -151,15 +177,32 @@ function Trivia() {
   }
 
   if (i >= ronda.length) {
+    const paso = score >= PARA_PASAR;
+    const ultimo = nivel === NIVEL_MAX;
+    const acumulado = total + score;
     return (
       <div className="text-center py-4" role="status">
-        <p className="font-display font-black text-4xl">{score}/{ronda.length}</p>
-        <p className="mt-2 text-white/80">
-          {score === ronda.length ? "¡Es un experto de la Liga Tica!" : score >= 3 ? "¡Bien jugado!" : "A repasar la línea de tiempo."}
-        </p>
-        <button type="button" onClick={empezar} className={`mt-4 ${btnRojo}`}>
-          Jugar otra vez
-        </button>
+        <Insignia nivel={nivel} />
+        <p className="mt-2 font-display font-black text-4xl">{score}/{ronda.length}</p>
+        {paso && ultimo ? (
+          <>
+            <p className="mt-2 text-white/90">¡Superó los tres niveles! Es un experto de la Liga Tica.</p>
+            <p className="text-white/70 text-sm">Total: {acumulado} de {POR_NIVEL * 3} aciertos.</p>
+            <button type="button" onClick={() => jugar(1, 0)} className={`mt-4 ${btnRojo}`}>Jugar de nuevo</button>
+          </>
+        ) : paso ? (
+          <>
+            <p className="mt-2 text-white/90">¡Nivel superado! Lo que sigue es más difícil.</p>
+            <button type="button" onClick={() => jugar((nivel + 1) as Nivel, acumulado)} className={`mt-4 ${btnRojo}`}>
+              Subir al nivel {nivel + 1}
+            </button>
+          </>
+        ) : (
+          <>
+            <p className="mt-2 text-white/90">Necesita {PARA_PASAR} aciertos para subir. Las preguntas cambian en cada intento.</p>
+            <button type="button" onClick={() => jugar(nivel)} className={`mt-4 ${btnRojo}`}>Reintentar el nivel {nivel}</button>
+          </>
+        )}
       </div>
     );
   }
@@ -167,7 +210,8 @@ function Trivia() {
   const t = ronda[i];
   return (
     <div>
-      <p className="text-xs uppercase tracking-widest text-white/70">
+      <Insignia nivel={nivel} />
+      <p className="mt-1 text-xs uppercase tracking-widest text-white/70">
         Pregunta {i + 1} de {ronda.length} · Aciertos: {score}
       </p>
       <p className="font-display font-extrabold text-xl mt-1">{t.q}</p>
@@ -181,7 +225,7 @@ function Trivia() {
               disabled={pick !== null}
               onClick={() => {
                 setPick(k);
-                if (k === t.answer) setScore((s) => s + 1);
+                if (k === t.answer) setScore((x) => x + 1);
               }}
               className={`rounded-md border border-white/30 px-4 py-3 text-left font-semibold ${state}`}
             >
@@ -206,14 +250,31 @@ function Trivia() {
   );
 }
 
-// "Ordene la historia": 5 momentos con años distintos, el lector los pone en orden cronológico.
-const anio = (m: Momento) => Number(m.year.slice(0, 4));
+// ——— «Ordene la historia» por niveles ———
+// Nivel 1: 3 momentos de épocas distintas (bien separados).
+// Nivel 2: 5 momentos al azar.
+// Nivel 3: 7 momentos seguidos en la línea de tiempo (años muy cercanos).
+const CANTIDAD: Record<Nivel, number> = { 1: 3, 2: 5, 3: 7 };
 
-function nuevoOrden(): Momento[] {
+function unoPorAnio(): Momento[] {
   const porAnio = new Map<number, Momento[]>();
   for (const m of momentos) porAnio.set(anio(m), [...(porAnio.get(anio(m)) ?? []), m]);
-  const uno = [...porAnio.values()].map((g) => g[Math.floor(Math.random() * g.length)]);
-  const elegidos = barajar(uno).slice(0, RONDA);
+  return [...porAnio.values()].map((g) => g[Math.floor(Math.random() * g.length)]).sort((a, b) => anio(a) - anio(b));
+}
+
+function nuevoOrden(nivel: Nivel): Momento[] {
+  const base = unoPorAnio();
+  let elegidos: Momento[];
+  if (nivel === 1) {
+    const eras = barajar(["inicios", "siglo-xx", "moderna"] as const);
+    elegidos = eras.map((e) => barajar(base.filter((m) => m.era === e))[0]);
+  } else if (nivel === 2) {
+    elegidos = barajar(base).slice(0, CANTIDAD[2]);
+  } else {
+    const n = CANTIDAD[3];
+    const inicio = Math.floor(Math.random() * (base.length - n + 1));
+    elegidos = base.slice(inicio, inicio + n);
+  }
   let lista = barajar(elegidos);
   // Que nunca arranque ya ordenado.
   while (lista.every((m, k) => k === 0 || anio(lista[k - 1]) < anio(m))) lista = barajar(elegidos);
@@ -221,17 +282,26 @@ function nuevoOrden(): Momento[] {
 }
 
 function Ordenar() {
+  const [nivel, setNivel] = useState<Nivel>(1);
   const [lista, setLista] = useState<Momento[] | null>(null);
   const [revisado, setRevisado] = useState(false);
   const [aviso, setAviso] = useState("");
+
+  const jugar = (n: Nivel) => {
+    setNivel(n);
+    setLista(nuevoOrden(n));
+    setRevisado(false);
+    setAviso("");
+  };
 
   if (!lista) {
     return (
       <div>
         <p className="text-white/85">
-          Le damos {RONDA} momentos de la línea de tiempo desordenados. Póngalos del más antiguo al más reciente.
+          Ponga los momentos de la línea de tiempo del más antiguo al más reciente. Nivel 1: 3 momentos de épocas distintas. Nivel 2: 5 al azar.
+          Nivel 3: 7 momentos con años muy cercanos. Para subir hay que acertar el orden completo.
         </p>
-        <button type="button" onClick={() => { setLista(nuevoOrden()); setRevisado(false); setAviso(""); }} className={`mt-4 ${btnRojo}`}>
+        <button type="button" onClick={() => jugar(1)} className={`mt-4 ${btnRojo}`}>
           Empezar
         </button>
       </div>
@@ -240,6 +310,7 @@ function Ordenar() {
 
   const correcto = [...lista].sort((x, y) => anio(x) - anio(y));
   const aciertos = lista.filter((m, k) => m === correcto[k]).length;
+  const perfecto = aciertos === lista.length;
 
   const mover = (k: number, d: -1 | 1) => {
     const j = k + d;
@@ -252,7 +323,8 @@ function Ordenar() {
 
   return (
     <div>
-      <p className="text-xs uppercase tracking-widest text-white/70">Del más antiguo (arriba) al más reciente (abajo)</p>
+      <Insignia nivel={nivel} />
+      <p className="mt-1 text-xs uppercase tracking-widest text-white/70">Del más antiguo (arriba) al más reciente (abajo)</p>
       <ol className="mt-3 space-y-2">
         {lista.map((m, k) => {
           const ok = m === correcto[k];
@@ -288,12 +360,22 @@ function Ordenar() {
       ) : (
         <div className="mt-4" role="status">
           <p className="font-display font-black text-2xl">{aciertos}/{lista.length} en su lugar</p>
-          <p className="text-white/80">
-            {aciertos === lista.length ? "¡Perfecto! Domina la historia de la Liga Tica." : "Abra la línea de tiempo para repasar los años."}
-          </p>
-          <button type="button" onClick={() => { setLista(nuevoOrden()); setRevisado(false); setAviso(""); }} className={`mt-3 ${btnRojo}`}>
-            Otra ronda
-          </button>
+          {perfecto && nivel === NIVEL_MAX ? (
+            <>
+              <p className="text-white/80">¡Superó los tres niveles! Domina la historia de la Liga Tica.</p>
+              <button type="button" onClick={() => jugar(1)} className={`mt-3 ${btnRojo}`}>Jugar de nuevo</button>
+            </>
+          ) : perfecto ? (
+            <>
+              <p className="text-white/80">¡Orden perfecto! El siguiente nivel trae más momentos.</p>
+              <button type="button" onClick={() => jugar((nivel + 1) as Nivel)} className={`mt-3 ${btnRojo}`}>Subir al nivel {nivel + 1}</button>
+            </>
+          ) : (
+            <>
+              <p className="text-white/80">Para subir hay que acertar el orden completo. Repase la línea de tiempo y vuelva a intentarlo.</p>
+              <button type="button" onClick={() => jugar(nivel)} className={`mt-3 ${btnRojo}`}>Reintentar el nivel {nivel}</button>
+            </>
+          )}
         </div>
       )}
     </div>

@@ -66,3 +66,29 @@ Qué hace:
   Un voto por encuesta y huella. La huella cambia cada día; las encuestas siguen siendo "no científicas"
   (se avisa en el recuadro).
 - Visitas: se cuentan desde el servidor, una por visitante y publicación al día.
+
+## Verificación en dos pasos y cookies (PR `seguridad/mfa-y-cookies`)
+Variable nueva: `REQUIRE_ADMIN_MFA` (apagada por defecto). No hay migración que aplicar en este PR.
+
+Qué cambia al desplegar:
+- Quien ya tenga un factor TOTP debe escribir el código al entrar (`/admin/login/mfa`).
+- Cualquier admin puede activarlo en `/admin/login/mfa` (botón "Activar verificación en dos pasos").
+- Las cookies de sesión pasan a `HttpOnly`, `SameSite=Lax` y `Secure` (en producción).
+- Las imágenes y videos se suben con URLs firmadas creadas en el servidor.
+
+Plan para exigir MFA a todos:
+1. En Supabase → Authentication → Multi-Factor: TOTP activado (viene activado por defecto).
+2. Cada admin entra a `/admin/login/mfa` y lo activa.
+3. En Vercel: `REQUIRE_ADMIN_MFA=true` y volver a desplegar.
+4. Solo entonces, la migración en `supabase/pendientes/NO_APLICAR_HASTA_QUE_TODOS_LOS_ADMINS_TENGAN_MFA__is_admin_aal2.sql`
+   (instrucciones dentro del archivo). Con ella la base también exige el segundo factor.
+
+Recuperación si un admin pierde el celular:
+1. Otra persona con acceso a Supabase entra a Dashboard → Authentication → Users.
+2. Abre el usuario → sección "Multi-Factor Authentication" (factores) → elimina el factor TOTP.
+3. Si `REQUIRE_ADMIN_MFA=true`, el admin entra con su contraseña y vuelve a activarlo con el celular nuevo.
+4. Recomendado: que al menos dos personas tengan acceso al Dashboard de Supabase, con su propio MFA.
+
+CSP: sigue en modo de prueba (`Content-Security-Policy-Report-Only`). Antes de pasarla a modo de
+cumplimiento hay que revisar los avisos en la consola del navegador durante unos días y decidir si
+usar nonces (vuelve dinámicas las páginas) o `'unsafe-inline'` en `script-src`. Ver `next.config.ts`.

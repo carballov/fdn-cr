@@ -11,6 +11,7 @@ const RULES = {
   contact: Ratelimit.slidingWindow(5, "1 h"),
   newsletter: Ratelimit.slidingWindow(5, "1 h"),
   vote: Ratelimit.slidingWindow(30, "1 h"),
+  mfa: Ratelimit.slidingWindow(10, "15 m"), // por usuario
 } as const;
 
 export type Bucket = keyof typeof RULES;

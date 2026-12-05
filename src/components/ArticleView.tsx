@@ -4,6 +4,7 @@ import { LiveFeed } from "@/components/LiveFeed";
 import { Cover, PostCard } from "@/components/PostCard";
 import { Avatar } from "@/components/Avatar";
 import { ShareButtons } from "@/components/ShareButtons";
+import { SaveButton } from "@/components/SaveButton";
 import { PollBox } from "@/components/PollBox";
 import { ViewTracker } from "@/components/ViewTracker";
 import { TagChips } from "@/components/TagChips";
@@ -196,7 +197,10 @@ export function ArticleView({
         <TagChips tags={post.tags} className="mt-8" />
 
         <footer className="mt-10 space-y-6">
-          <ShareButtons url={url} title={post.title} />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <ShareButtons url={url} title={post.title} />
+            {!preview && <SaveButton slug={post.slug} withLabel className="border border-neutral-300 px-4" />}
+          </div>
           <div className="flex items-center gap-4 rounded-lg bg-papel p-4">
             <Avatar src={post.writer?.photo_url ?? null} name={name} size={56} />
             <p className="text-sm text-neutral-700">

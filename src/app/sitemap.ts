@@ -6,7 +6,7 @@ import { site } from "@/lib/site";
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [posts, categories, authors] = await Promise.all([getPosts({ limit: 1000 }), getCategories(), getAuthors()]);
+  const [posts, categories, authors] = await Promise.all([getPosts({ limit: 1000, withReading: false }), getCategories(), getAuthors()]);
   const now = new Date();
   return [
     { url: `${site.url}/`, lastModified: now, changeFrequency: "daily", priority: 1 },

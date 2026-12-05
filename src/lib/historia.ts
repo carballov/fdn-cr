@@ -93,29 +93,126 @@ export const titulos = {
   ],
 };
 
-export const trivia = [
+// Fuentes que respaldan cada pregunta (las mismas de la línea de tiempo).
+const F = {
+  rsssf: momentos[0].source,
+  extra: momentos[1].source,
+  herediano: momentos[2].source,
+  cartagines: momentos[3].source,
+  tetra: momentos[4].source,
+  limon: momentos[5].source,
+  saprissa: momentos[6].source,
+  sequia: momentos[7].source,
+  estrella: momentos[8].source,
+  titulos: titulos.source,
+};
+
+export type Pregunta = {
+  q: string;
+  options: string[];
+  answer: number;
+  why: string;
+  source: { name: string; url: string };
+};
+
+// Cada partida toma 5 preguntas al azar y baraja las opciones.
+export const trivia: Pregunta[] = [
   {
     q: "¿Qué equipo ganó el primer campeonato nacional, en 1921?",
     options: ["Herediano", "La Libertad", "Cartaginés", "Alajuelense"],
     answer: 0,
     why: "Herediano fue campeón en 1921, el mismo año de su fundación.",
+    source: F.herediano,
   },
   {
     q: "¿En qué lugar quedó Saprissa en el Mundial de Clubes 2005?",
     options: ["Cuarto", "Tercero", "Subcampeón", "Quinto"],
     answer: 1,
     why: "Saprissa ganó el tercer lugar al vencer al Al-Ittihad de Arabia Saudita.",
+    source: F.saprissa,
   },
   {
     q: "¿Cuántos años esperó el Cartaginés por el título que ganó en 2022?",
     options: ["50", "65", "81", "100"],
     answer: 2,
-    why: "Su título anterior se cerró en enero de 1941: fueron 81 años de espera.",
+    why: "Volvió a ser campeón el 6 de julio de 2022, 81 años después de su título anterior.",
+    source: F.sequia,
   },
   {
     q: "¿Con qué título superó Herediano a Alajuelense en el historial?",
     options: ["Estrella 30", "Estrella 31", "Estrella 32", "Estrella 35"],
     answer: 2,
     why: "Con el Clausura 2026 llegó a 32; Alajuelense tiene 31.",
+    source: F.estrella,
+  },
+  {
+    q: "¿En qué año se formó la Liga de Fútbol y se jugó el primer campeonato nacional?",
+    options: ["1901", "1921", "1935", "1949"],
+    answer: 1,
+    why: "La Liga se formó el 13 de junio de 1921.",
+    source: F.rsssf,
+  },
+  {
+    q: "¿Quién ganó el primer partido oficial del campeonato, en 1921?",
+    options: ["Herediano", "Cartaginés", "La Libertad", "Gimnástica Limonense"],
+    answer: 2,
+    why: "La Libertad venció 1-0 a la Gimnástica Limonense en La Sabana, con un autogol.",
+    source: F.extra,
+  },
+  {
+    q: "¿Cómo fue el primer gol de la historia del campeonato nacional?",
+    options: ["De penal", "De tiro libre", "En autogol", "De cabeza"],
+    answer: 2,
+    why: "El 3 de julio de 1921 el único gol del La Libertad-Gimnástica Limonense fue un autogol.",
+    source: F.extra,
+  },
+  {
+    q: "¿En qué año ganó el Cartaginés su primer título nacional?",
+    options: ["1921", "1923", "1940", "2022"],
+    answer: 1,
+    why: "Subcampeón en 1921, el decano del fútbol tico fue campeón por primera vez en 1923.",
+    source: F.cartagines,
+  },
+  {
+    q: "¿Qué club fue el primer tetracampeón del fútbol costarricense?",
+    options: ["Saprissa", "Alajuelense", "Herediano", "La Libertad"],
+    answer: 2,
+    why: "Herediano ganó cuatro títulos seguidos entre 1930 y 1933.",
+    source: F.tetra,
+  },
+  {
+    q: "¿Cómo se llamaba el estadio de Limón cuando se inauguró en 1964?",
+    options: ["Plaza Iglesias", "Estadio Caribe", "Plaza Víquez", "Estadio Limonense"],
+    answer: 0,
+    why: "Nació como Plaza Iglesias y después tomó el nombre de Juan Gobán.",
+    source: F.limon,
+  },
+  {
+    q: "¿A qué equipo venció Saprissa en su debut en el Mundial de Clubes 2005?",
+    options: ["Liverpool", "Al-Ittihad", "Sydney FC", "São Paulo"],
+    answer: 2,
+    why: "Le ganó al Sydney FC, después cayó ante el Liverpool y se quedó con el tercer lugar ante el Al-Ittihad.",
+    source: F.saprissa,
+  },
+  {
+    q: "¿Quién anotó el gol que le dio el título al Cartaginés en 2022?",
+    options: ["Marcel Hernández", "Arturo Campos", "Michael Barrantes", "Jeikel Venegas"],
+    answer: 1,
+    why: "Arturo Campos marcó en los tiempos extra en el Morera Soto.",
+    source: F.sequia,
+  },
+  {
+    q: "¿Qué club es el más ganador de la Primera División?",
+    options: ["Alajuelense", "Herediano", "Saprissa", "Cartaginés"],
+    answer: 2,
+    why: "Saprissa suma 40 títulos tras el Clausura 2026.",
+    source: F.titulos,
+  },
+  {
+    q: "¿Cuántos títulos nacionales tiene La Libertad?",
+    options: ["2", "4", "6", "9"],
+    answer: 2,
+    why: "La Libertad tiene 6 títulos; es el cuarto club con más campeonatos.",
+    source: F.titulos,
   },
 ];

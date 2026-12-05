@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { adminClient } from "@/lib/supabase/server";
+import { requireAdminPage } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/format";
 import { platformLabel } from "@/lib/embed";
 import type { Video } from "@/lib/data";
@@ -8,13 +8,13 @@ import { VideoForm } from "./VideoForm";
 import { Flash } from "../Flash";
 
 export default async function AdminVideos() {
-  const ctx = await adminClient();
+  const ctx = await requireAdminPage();
   const [{ data: authors }, { data: stadiums }, { data: tags }] = await Promise.all([
-    ctx!.supabase.from("authors").select("id, name").order("sort_order"),
-    ctx!.supabase.from("stadiums").select("id, name").order("name"),
-    ctx!.supabase.from("tags").select("id, name, kind").order("name"),
+    ctx.supabase.from("authors").select("id, name").order("sort_order"),
+    ctx.supabase.from("stadiums").select("id, name").order("name"),
+    ctx.supabase.from("tags").select("id, name, kind").order("name"),
   ]);
-  const { data } = await ctx!.supabase.from("videos").select("*").order("published_at", { ascending: false }).limit(200);
+  const { data } = await ctx.supabase.from("videos").select("*").order("published_at", { ascending: false }).limit(200);
   const videos = (data ?? []) as Video[];
   return (
     <div className="space-y-8">

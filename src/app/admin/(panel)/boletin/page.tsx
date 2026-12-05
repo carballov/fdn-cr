@@ -1,12 +1,12 @@
-import { adminClient } from "@/lib/supabase/server";
+import { requireAdminPage } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/format";
 import { CopyEmails } from "./CopyEmails";
 import { SendForm } from "./SendForm";
 import { mailReady } from "@/lib/newsletter";
 
 export default async function AdminBoletin() {
-  const ctx = await adminClient();
-  const { data } = await ctx!.supabase.from("subscribers").select("email, created_at").order("created_at", { ascending: false }).limit(5000);
+  const ctx = await requireAdminPage();
+  const { data } = await ctx.supabase.from("subscribers").select("email, created_at").order("created_at", { ascending: false }).limit(5000);
   const subs = data ?? [];
   return (
     <div>

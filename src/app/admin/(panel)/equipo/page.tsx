@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { adminClient } from "@/lib/supabase/server";
+import { requireAdminPage } from "@/lib/supabase/server";
 import type { Author } from "@/lib/data";
 import { Avatar } from "@/components/Avatar";
 import { AuthorForm } from "./AuthorForm";
 import { Flash } from "../Flash";
 
 export default async function AdminEquipo() {
-  const ctx = await adminClient();
-  const { data } = await ctx!.supabase.from("authors").select("*").order("sort_order").order("name");
+  const ctx = await requireAdminPage();
+  const { data } = await ctx.supabase.from("authors").select("*").order("sort_order").order("name");
   const authors = (data ?? []) as Author[];
   return (
     <div className="space-y-8">

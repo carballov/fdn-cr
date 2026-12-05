@@ -1,11 +1,19 @@
+import { timingSafeEqual } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { publicClient } from "@/lib/supabase/public";
 
 // 24. Importa automáticamente los videos nuevos del canal de YouTube de FDN.
 // Vercel Cron llama a esta ruta una vez al día con el token CRON_SECRET.
+// Comparación en tiempo constante (no revela por tiempo cuántos caracteres acertó).
+function sameSecret(given: string, expected: string): boolean {
+  const a = Buffer.from(given);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
-  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
+  if (!secret || !sameSecret(request.headers.get("authorization") ?? "", `Bearer ${secret}`)) {
     return new Response("No autorizado", { status: 401 });
   }
   const channel = process.env.YOUTUBE_CHANNEL_ID;
@@ -42,7 +50,10 @@ export async function GET(request: Request) {
       p_url: `https://www.youtube.com/watch?v=${v.id}`,
       p_published: v.published,
     });
-    if (error) errors.push(`${v.id}: ${error.message}`);
+    if (error) {
+      console.error("[cron youtube]", v.id, error);
+      errors.push(`${v.id}: error al importar`);
+    }
     else if (data) added++;
   }
   if (added) {

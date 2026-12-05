@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { adminClient } from "@/lib/supabase/server";
+import { requireAdminPage } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/format";
 import { LiveComposer, LiveEntryActions, LiveToggle } from "./LiveControls";
 
@@ -8,10 +8,10 @@ import { LiveComposer, LiveEntryActions, LiveToggle } from "./LiveControls";
 export default async function PanelEnVivo({ params }: PageProps<"/admin/envivo/[id]">) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const ctx = await adminClient();
+  const ctx = await requireAdminPage();
   const [{ data: post }, { data: entries }] = await Promise.all([
-    ctx!.supabase.from("posts").select("id, title, slug, status, live_open, kind").eq("id", id).maybeSingle(),
-    ctx!.supabase.from("live_entries").select("*").eq("post_id", id).order("created_at", { ascending: false }).limit(300),
+    ctx.supabase.from("posts").select("id, title, slug, status, live_open, kind").eq("id", id).maybeSingle(),
+    ctx.supabase.from("live_entries").select("*").eq("post_id", id).order("created_at", { ascending: false }).limit(300),
   ]);
   if (!post) notFound();
   return (

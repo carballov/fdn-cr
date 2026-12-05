@@ -15,7 +15,8 @@ export type Row = {
 
 export type Standings = { season: string; group: string; rows: Row[]; updated: string } | null;
 
-const URL = "https://site.api.espn.com/apis/v2/sports/soccer/crc.1/standings";
+// ESPN_*_URL solo existe para pruebas locales con datos de ejemplo; en producción no se define.
+const URL = process.env.ESPN_STANDINGS_URL ?? "https://site.api.espn.com/apis/v2/sports/soccer/crc.1/standings";
 
 export async function getStandings(): Promise<Standings> {
   try {

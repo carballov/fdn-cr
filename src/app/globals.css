@@ -117,6 +117,7 @@ html.dark .sitio .divide-neutral-200 > * + * { border-color: #33333b; }
 html.dark .sitio .text-rojo { color: #ff4d57; }
 html.dark .sitio .bg-ink { background-color: #000; }
 html.dark .sitio .bg-green-50\/60 { background-color: rgba(34, 197, 94, 0.1); }
+html.dark .sitio .bg-yellow-50 { background-color: rgba(234, 179, 8, 0.16); }
 html.dark .sitio input,
 html.dark .sitio textarea,
 html.dark .sitio select { background-color: #17171c; color: #ececef; }

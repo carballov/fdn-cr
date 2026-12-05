@@ -9,7 +9,8 @@ export type Match = {
   away: { name: string; short: string; logo: string | null; score: string };
 };
 
-const BASE = "https://site.api.espn.com/apis/site/v2/sports/soccer/crc.1/scoreboard";
+// ESPN_*_URL solo existe para pruebas locales con datos de ejemplo; en producción no se define.
+const BASE = process.env.ESPN_SCOREBOARD_URL ?? "https://site.api.espn.com/apis/site/v2/sports/soccer/crc.1/scoreboard";
 
 type EspnComp = {
   team: { displayName: string; abbreviation: string; logo?: string };
@@ -34,7 +35,7 @@ async function fetchMonth(m: string): Promise<EspnEvent[]> {
   return j.events ?? [];
 }
 
-export async function getMatches(): Promise<{ recent: Match[]; upcoming: Match[]; live: Match[] } | null> {
+async function getAll(): Promise<Match[] | null> {
   try {
     const now = new Date();
     const prev = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
@@ -61,13 +62,37 @@ export async function getMatches(): Promise<{ recent: Match[]; upcoming: Match[]
         };
       })
       .sort((a, b) => a.date.localeCompare(b.date));
-    return {
-      live: all.filter((m) => m.state === "in"),
-      recent: all.filter((m) => m.state === "post").slice(-10).reverse(),
-      upcoming: all.filter((m) => m.state === "pre").slice(0, 10),
-    };
+    return all;
   } catch (e) {
     console.error("[partidos]", (e as Error).message);
     return null;
   }
+}
+
+export async function getMatches(): Promise<{ recent: Match[]; upcoming: Match[]; live: Match[] } | null> {
+  const all = await getAll();
+  if (!all) return null;
+  return {
+    live: all.filter((m) => m.state === "in"),
+    recent: all.filter((m) => m.state === "post").slice(-10).reverse(),
+    upcoming: all.filter((m) => m.state === "pre").slice(0, 10),
+  };
+}
+
+// 60. Racha de cada equipo (últimos 5 partidos terminados de los últimos dos meses), del más antiguo al más reciente.
+export type Racha = ("G" | "E" | "P")[];
+export async function getRachas(): Promise<Map<string, Racha>> {
+  const all = (await getAll()) ?? [];
+  const m = new Map<string, Racha>();
+  for (const p of all) {
+    if (p.state !== "post") continue;
+    const h = Number(p.home.score);
+    const a = Number(p.away.score);
+    if (Number.isNaN(h) || Number.isNaN(a)) continue;
+    const push = (team: string, r: "G" | "E" | "P") => m.set(team, [...(m.get(team) ?? []), r]);
+    push(p.home.name, h > a ? "G" : h < a ? "P" : "E");
+    push(p.away.name, a > h ? "G" : a < h ? "P" : "E");
+  }
+  for (const [k, v] of m) m.set(k, v.slice(-5));
+  return m;
 }

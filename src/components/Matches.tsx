@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getMatches, type Match } from "@/lib/matches";
 
 const fmt = new Intl.DateTimeFormat("es-CR", {
@@ -24,7 +25,12 @@ function Team({ t, right = false }: { t: Match["home"]; right?: boolean }) {
 function Row({ m }: { m: Match }) {
   const played = m.state !== "pre";
   return (
-    <li className="rounded-lg border border-neutral-200 p-3">
+    <li>
+      <Link
+        href={`/partidos/${m.id}`}
+        className="block rounded-lg border border-neutral-200 bg-white p-3 transition-colors hover:border-rojo focus-visible:border-rojo"
+        aria-label={`Ficha del partido ${m.home.name} ${played ? `${m.home.score} a ${m.away.score}` : "contra"} ${m.away.name}`}
+      >
       <p className="text-xs text-neutral-500 flex justify-between gap-2">
         <span className="capitalize">{fmt.format(new Date(m.date))}</span>
         {m.state === "in" ? (
@@ -40,6 +46,7 @@ function Row({ m }: { m: Match }) {
         </span>
         <Team t={m.away} right />
       </div>
+      </Link>
     </li>
   );
 }

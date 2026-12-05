@@ -1,6 +1,12 @@
 "use client";
 import { useState } from "react";
-import { momentos, titulos, trivia, type Momento } from "@/lib/historia";
+import Link from "next/link";
+import { momentos as todos, titulos, type Momento } from "@/lib/historia";
+
+// Año de referencia: el último año que aparece (1930–1933 → 1933).
+const anio = (m: Momento) => Number(m.year.match(/\d{4}/g)!.at(-1));
+// Línea de tiempo siempre en orden cronológico.
+const momentos = [...todos].sort((a, b) => anio(a) - anio(b));
 
 const eras: { key: "todas" | Momento["era"]; label: string }[] = [
   { key: "todas", label: "Todo" },
@@ -102,60 +108,6 @@ function Titulos() {
   );
 }
 
-function Trivia() {
-  const [i, setI] = useState(0);
-  const [pick, setPick] = useState<number | null>(null);
-  const [score, setScore] = useState(0);
-  const done = i >= trivia.length;
-  if (done) {
-    return (
-      <div className="text-center py-4">
-        <p className="font-display font-black text-4xl">{score}/{trivia.length}</p>
-        <p className="mt-2 text-white/80">
-          {score === trivia.length ? "¡Es un experto de la Liga Tica!" : score >= 2 ? "¡Bien jugado!" : "A repasar la línea de tiempo."}
-        </p>
-        <button type="button" onClick={() => { setI(0); setPick(null); setScore(0); }} className="mt-4 bg-rojo font-semibold px-4 py-2.5 rounded-md">
-          Jugar otra vez
-        </button>
-      </div>
-    );
-  }
-  const t = trivia[i];
-  return (
-    <div>
-      <p className="text-xs uppercase tracking-widest text-white/60">Pregunta {i + 1} de {trivia.length}</p>
-      <p className="font-display font-extrabold text-xl mt-1">{t.q}</p>
-      <div className="mt-4 grid gap-2 sm:grid-cols-2">
-        {t.options.map((o, k) => {
-          const state = pick === null ? "" : k === t.answer ? "bg-green-600 border-green-600" : k === pick ? "bg-rojo border-rojo" : "opacity-60";
-          return (
-            <button
-              key={k}
-              type="button"
-              disabled={pick !== null}
-              onClick={() => {
-                setPick(k);
-                if (k === t.answer) setScore((s) => s + 1);
-              }}
-              className={`rounded-md border border-white/30 px-4 py-3 text-left font-semibold ${state}`}
-            >
-              {o}
-            </button>
-          );
-        })}
-      </div>
-      {pick !== null && (
-        <div className="mt-4" role="status">
-          <p className="text-white/90">{pick === t.answer ? "¡Correcto! " : "No era esa. "}{t.why}</p>
-          <button type="button" onClick={() => { setI(i + 1); setPick(null); }} className="mt-3 bg-white text-ink font-semibold px-4 py-2 rounded-md">
-            {i + 1 < trivia.length ? "Siguiente" : "Ver resultado"}
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
-
 export function Historia() {
   return (
     <div className="grid gap-10 lg:grid-cols-5">
@@ -168,9 +120,15 @@ export function Historia() {
           <h3 id="mas-ganadores" className="font-display font-black text-xl mb-2">Los más ganadores</h3>
           <Titulos />
         </section>
-        <section aria-labelledby="trivia" className="rounded-lg bg-ink text-white p-5">
-          <h3 id="trivia" className="font-display font-black text-xl mb-3">Trivia FDN</h3>
-          <Trivia />
+        <section aria-labelledby="juegos-cta" className="rounded-lg bg-ink text-white p-5">
+          <h3 id="juegos-cta" className="font-display font-black text-xl">Juegos FDN</h3>
+          <p className="mt-2 text-white/85">
+            ¿Cuánto sabe de la Liga Tica? Trivia por niveles, reto diario, ¿quién soy?, ordene la historia, el campeón de cada año y el
+            pronóstico de la jornada.
+          </p>
+          <Link href="/juegos" className="mt-4 inline-block bg-rojo text-white font-semibold px-4 py-2.5 rounded-md hover:bg-red-700">
+            Ir a Juegos FDN
+          </Link>
         </section>
       </div>
     </div>

@@ -176,6 +176,11 @@ Opcionales: `YOUTUBE_CHANNEL_ID`, `CRON_SECRET` (cron), `GMAIL_USER` + `GMAIL_AP
 - Logo PNG transparente de Top Security (el actual tiene restos de fondo).
 - Gabriel define la contraseña del admin desde `/admin/recuperar`.
 
+### Juegos FDN (mejoras 42–46, PR #12)
+- Sección `/juegos`: reto diario, trivia por niveles, ¿quién soy?, ordene la historia, ¿cuál pasó primero?, campeones y pronóstico.
+- Datos en `src/lib/historia.ts` (24 momentos y 34 preguntas con fuente), `src/lib/quiensoy.ts`, `src/lib/campeones.ts` (solo campeonatos en que coinciden dos fuentes).
+- Pendiente de decisión: tabla de posiciones entre lectores del pronóstico (requiere cuentas de lectores; choca con apagar el registro en Supabase) y la idea de premios con entradas a partidos.
+
 ### Ronda 4 de mejoras (propuesta, NO aprobada)
 32 notas desde video · 33 firma de autor en videos · 34 galería de fotos · 35 predicciones · 36 ficha del partido · 37 agenda · 38 insignia de verificación · 39 notificaciones · 40 trabaje con nosotros · 41 reporte mensual.
 

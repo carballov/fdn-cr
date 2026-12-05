@@ -21,6 +21,7 @@ export const navLinks: NavItem[] = [
     })),
   },
   { href: `/mas-futbol/${femenino.slug}`, label: "Femenino" },
+  { href: "/juegos", label: "Juegos" },
   { href: "/videos", label: "Videos" },
   { href: "/estadios", label: "Estadios" },
   { href: "/sobre", label: "Sobre FDN" },

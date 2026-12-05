@@ -44,3 +44,25 @@ Cómo funciona:
   dar de baja a otra persona sabiendo solo su dirección.
 - Los enlaces abren una página con botón (no actúan solos) porque los antivirus de correo abren
   los enlaces automáticamente.
+
+## Anti-abuso (PR `seguridad/anti-abuso`)
+Variables nuevas (todas opcionales; si faltan, esa protección queda apagada y se avisa en los registros):
+`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`,
+`TURNSTILE_SECRET_KEY`, `VOTE_SALT`.
+
+Orden:
+1. Crear las variables en Vercel (Production y Preview). Las de Turnstile deben ir juntas:
+   la pública se incrusta al compilar, así que hay que volver a desplegar después de crearla.
+2. Desplegar el código.
+3. Aplicar `supabase/migrations/20261205020000_anti_abuso_votos_visitas.sql`
+   (requiere `SUPABASE_SECRET_KEY`, igual que el PR de base de datos).
+
+Qué hace:
+- Límite de intentos por IP (y por cuenta en el login): login 10/15 min por IP y 5/15 min por cuenta,
+  recuperar contraseña 3/h, contacto 5/h, boletín 5/h, votos 30/h. Si Redis falla, se deja pasar.
+- Turnstile en contacto y boletín, verificado en el servidor. En el pie de página solo se carga
+  cuando la persona toca el formulario.
+- Votos: el servidor calcula una huella anónima `sha256(VOTE_SALT + fecha + IP + navegador)`.
+  Un voto por encuesta y huella. La huella cambia cada día; las encuestas siguen siendo "no científicas"
+  (se avisa en el recuadro).
+- Visitas: se cuentan desde el servidor, una por visitante y publicación al día.

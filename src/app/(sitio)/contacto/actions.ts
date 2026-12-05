@@ -1,5 +1,8 @@
 "use server";
 import { writeClient } from "@/lib/supabase/service";
+import { allow, TOO_MANY } from "@/lib/ratelimit";
+import { clientInfo } from "@/lib/request-info";
+import { BOT_CHECK_FAILED, verifyTurnstile } from "@/lib/turnstile";
 
 export type ContactState = { ok: boolean; error?: string; fields?: Record<string, string> };
 
@@ -20,6 +23,10 @@ export async function sendMessage(_prev: ContactState, formData: FormData): Prom
   if (subject.length > 200) return { ok: false, error: "El asunto es demasiado largo.", fields };
   if (message.length < 5 || message.length > 5000)
     return { ok: false, error: "El mensaje debe tener entre 5 y 5000 caracteres.", fields };
+
+  const { ip } = await clientInfo();
+  if (!(await verifyTurnstile(formData, ip))) return { ok: false, error: BOT_CHECK_FAILED, fields };
+  if (!(await allow("contact", ip))) return { ok: false, error: TOO_MANY, fields };
 
   const { error } = await writeClient().from("messages").insert({ name, email, subject, message });
   if (error) {

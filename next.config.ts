@@ -21,13 +21,13 @@ const themeHash = `'sha256-${createHash("sha256").update(THEME_SCRIPT).digest("b
 const csp = [
   // cdn.jsdelivr.net: browser-image-compression carga ahí el código de su worker al comprimir fotos.
   "default-src 'self'",
-  `script-src 'self' ${themeHash} https://va.vercel-scripts.com https://cdn.jsdelivr.net${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' ${themeHash} https://va.vercel-scripts.com https://cdn.jsdelivr.net https://challenges.cloudflare.com${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: https://${supabaseHost} https://i.ytimg.com https://*.tiktokcdn.com https://*.cdninstagram.com`,
   `media-src 'self' blob: https://${supabaseHost}`,
   "font-src 'self' data:",
   `connect-src 'self' https://${supabaseHost} wss://${supabaseHost} https://va.vercel-scripts.com https://vitals.vercel-insights.com`,
-  "frame-src https://www.youtube-nocookie.com https://www.youtube.com https://www.tiktok.com https://www.instagram.com",
+  "frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com https://www.youtube.com https://www.tiktok.com https://www.instagram.com",
   "worker-src 'self' blob:",
   "frame-ancestors 'none'",
   "base-uri 'self'",

@@ -1,6 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import { sendMessage, type ContactState } from "./actions";
+import { Turnstile } from "@/components/Turnstile";
 
 const input =
   "mt-1 block w-full rounded-md border border-neutral-300 px-3 py-2.5 text-base focus:border-rojo focus:outline-none focus:ring-2 focus:ring-rojo/30";
@@ -40,6 +41,7 @@ export function ContactForm() {
         <label htmlFor="website">No llenar</label>
         <input id="website" name="website" tabIndex={-1} autoComplete="off" />
       </div>
+      <Turnstile resetKey={state} theme="light" />
       {state.error && (
         <p role="alert" className="text-sm text-rojo font-semibold">{state.error}</p>
       )}

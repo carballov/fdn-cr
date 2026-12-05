@@ -2,19 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { browserClient } from "@/lib/supabase/browser";
 import type { Poll } from "@/lib/data";
-
-function voterId(): string {
-  try {
-    let id = localStorage.getItem("fdn-votante");
-    if (!id) {
-      id = crypto.randomUUID();
-      localStorage.setItem("fdn-votante", id);
-    }
-    return id;
-  } catch {
-    return crypto.randomUUID();
-  }
-}
+import { castVote } from "@/app/actions/participacion";
 
 export function PollBox({ poll }: { poll: Poll }) {
   const [counts, setCounts] = useState<number[] | null>(null);
@@ -48,9 +36,9 @@ export function PollBox({ poll }: { poll: Poll }) {
   const vote = async (i: number) => {
     setBusy(true);
     setError(null);
-    const { error: e } = await browserClient().rpc("vote_poll", { p_poll: poll.id, p_option: i, p_voter: voterId() });
+    const res = await castVote(poll.id, i).catch(() => ({ ok: false, error: undefined }));
     setBusy(false);
-    if (e) return setError("No se pudo registrar el voto. Intente de nuevo.");
+    if (!res.ok) return setError(res.error ?? "No se pudo registrar el voto. Intente de nuevo.");
     try {
       localStorage.setItem(storeKey, String(i));
     } catch {
@@ -96,6 +84,7 @@ export function PollBox({ poll }: { poll: Poll }) {
         {voted === null ? "Toque una opción para votar y ver resultados." : `${total} voto${total === 1 ? "" : "s"}`}
       </p>
       {error && <p role="alert" className="mt-2 text-sm text-red-300">{error}</p>}
+      <p className="mt-2 text-[11px] text-white/50">Resultados no científicos: es un sondeo informal entre lectores, no una encuesta representativa.</p>
     </section>
   );
 }

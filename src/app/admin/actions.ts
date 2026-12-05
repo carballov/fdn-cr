@@ -360,8 +360,9 @@ export async function setLiveOpen(postId: string, open: boolean) {
 
 export async function sendNewsletter(_prev: SaveState, formData: FormData): Promise<SaveState> {
   const supabase = await requireAdmin();
-  const { buildNewsletter, mailReady, sendMail } = await import("@/lib/newsletter");
-  if (!mailReady()) return { error: "Falta configurar la contraseña de aplicación de Gmail (ver instrucciones)." };
+  const { buildNewsletter, personalize, unsubscribeHeaders, UNSUB_PLACEHOLDER } = await import("@/lib/newsletter");
+  const { mailReady, sendOne, sendMany, testRecipient } = await import("@/lib/mailer");
+  if (!mailReady()) return { error: "Falta configurar el envío de correo (Resend o Gmail; ver instrucciones)." };
   const test = formData.get("mode") === "prueba";
   const since = new Date(Date.now() - 7 * 864e5).toISOString();
   const [{ data: posts }, { data: videos }] = await Promise.all([
@@ -378,16 +379,22 @@ export async function sendNewsletter(_prev: SaveState, formData: FormData): Prom
   const mail = buildNewsletter((posts ?? []) as any, (videos ?? []) as any);
   try {
     if (test) {
-      await sendMail({ bcc: [], subject: `[PRUEBA] ${mail.subject}`, html: mail.html, text: mail.text });
-      return { ok: true, message: "Prueba enviada a la cuenta de FDN.", at: Date.now() };
+      const to = testRecipient();
+      if (!to) return { error: "No hay correo de prueba configurado (NEWSLETTER_TEST_TO)." };
+      const sample = { subject: `[PRUEBA] ${mail.subject}`, html: mail.html.split(UNSUB_PLACEHOLDER).join("#"), text: mail.text.split(UNSUB_PLACEHOLDER).join("(enlace personal de baja)") };
+      await sendOne({ to, ...sample });
+      return { ok: true, message: `Prueba enviada a ${to}.`, at: Date.now() };
     }
-    const { data: subs } = await supabase.from("subscribers").select("email").limit(5000);
-    const emails = (subs ?? []).map((s) => s.email);
-    if (!emails.length) return { error: "Todavía no hay suscriptores." };
-    for (let i = 0; i < emails.length; i += 40) {
-      await sendMail({ bcc: emails.slice(i, i + 40), ...mail });
-    }
-    return { ok: true, message: `Boletín enviado a ${emails.length} suscriptores.`, at: Date.now() };
+    // Solo suscriptores confirmados (M-03), un correo por persona con su enlace de baja (I-07).
+    const { data: subs, error } = await supabase.from("subscribers").select("email, unsubscribe_token").eq("confirmed", true).limit(5000);
+    if (error?.code === "42703") return { error: "Falta aplicar la migración del boletín con confirmación (20261205010000). Vea docs/SEGURIDAD.md." };
+    if (error) return dbFail("sendNewsletter/subscribers", error, "No se pudo leer la lista de suscriptores.");
+    if (!subs?.length) return { error: "Todavía no hay suscriptores confirmados." };
+    const { sent, failed } = await sendMany(
+      subs.map((s) => ({ to: s.email, ...personalize(mail, s.unsubscribe_token), headers: unsubscribeHeaders(s.unsubscribe_token) })),
+    );
+    if (!sent) return { error: "El correo rechazó el envío. Revise la configuración del boletín o intente más tarde." };
+    return { ok: true, message: `Boletín enviado a ${sent} suscriptores${failed ? ` (${failed} fallaron; ver registros)` : ""}.`, at: Date.now() };
   } catch (e) {
     return dbFail("sendNewsletter", e, "El correo rechazó el envío. Revise la configuración del boletín o intente más tarde.");
   }

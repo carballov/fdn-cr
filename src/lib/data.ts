@@ -368,6 +368,40 @@ export async function getLiveEntries(postId: string): Promise<LiveEntry[]> {
   }
 }
 
+// ---------- Comentarios (M-9) ----------
+export type Comment = { id: string; post_id: string; author_name: string; body: string; approved: boolean; created_at: string };
+export type PendingComment = Comment & { author_email: string; post: { title: string; slug: string } | null };
+
+// Comentarios aprobados de una nota (visitantes; el correo nunca se pide).
+export async function getComments(postId: string): Promise<Comment[]> {
+  try {
+    const { data, error } = await publicClient()
+      .from("comments")
+      .select("id, post_id, author_name, body, approved, created_at")
+      .eq("post_id", postId)
+      .eq("approved", true)
+      .order("created_at", { ascending: true })
+      .limit(200);
+    return safe("comentarios", data as Comment[] | null, error, []);
+  } catch (e) {
+    return safe("comentarios", null, e, []);
+  }
+}
+
+// Pendientes de moderar: exige el cliente de admin (resultado de adminClient()); sin él, lista vacía.
+// Se recibe como parámetro para que este archivo no dependa de cookies (lo importan componentes de cliente).
+type AdminCtx = { supabase: ReturnType<typeof publicClient> } | null;
+export async function getPendingComments(ctx: AdminCtx): Promise<PendingComment[]> {
+  if (!ctx) return [];
+  const { data, error } = await ctx.supabase
+    .from("comments")
+    .select("id, post_id, author_name, author_email, body, approved, created_at, post:posts(title, slug)")
+    .eq("approved", false)
+    .order("created_at", { ascending: true })
+    .limit(200);
+  return safe("comentarios pendientes", data as unknown as PendingComment[] | null, error, []);
+}
+
 // Lo más leído (M-1): suma de visitas de los últimos días (función most_read_posts, migración
 // 20261205030000). La tabla post_views solo la lee un admin, por eso se usa esa función.
 // Si la función aún no existe o no hay visitas, se muestran las más recientes.

@@ -38,3 +38,16 @@ export function isoToCrLocal(iso: string | null): string {
   const cr = new Date(d.getTime() - 6 * 60 * 60 * 1000);
   return cr.toISOString().slice(0, 16);
 }
+
+// "hace 5 minutos", "hace 3 horas", "hace 2 días"; a partir de 30 días, la fecha.
+export function timeAgo(iso: string, now: number = Date.now()): string {
+  const diff = Math.max(0, now - new Date(iso).getTime());
+  const min = Math.floor(diff / 60000);
+  if (min < 1) return "hace un momento";
+  if (min < 60) return `hace ${min} minuto${min === 1 ? "" : "s"}`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `hace ${h} hora${h === 1 ? "" : "s"}`;
+  const d = Math.floor(h / 24);
+  if (d < 30) return `hace ${d} día${d === 1 ? "" : "s"}`;
+  return formatDate(iso);
+}

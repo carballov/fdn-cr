@@ -11,6 +11,7 @@ const RULES = {
   contact: Ratelimit.slidingWindow(5, "1 h"),
   newsletter: Ratelimit.slidingWindow(5, "1 h"),
   vote: Ratelimit.slidingWindow(30, "1 h"),
+  comment: Ratelimit.slidingWindow(10, "1 h"), // por IP (M-9)
   mfa: Ratelimit.slidingWindow(10, "15 m"), // por usuario
 } as const;
 

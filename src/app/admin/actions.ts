@@ -400,6 +400,22 @@ export async function sendNewsletter(_prev: SaveState, formData: FormData): Prom
   }
 }
 
+// ---------- Comentarios (M-9) ----------
+
+export async function approveComment(id: string) {
+  const supabase = await requireAdmin();
+  const { data } = await supabase.from("comments").update({ approved: true }).eq("id", id).select("post:posts(slug)").maybeSingle();
+  const post = (data as { post: { slug: string } | null } | null)?.post;
+  if (post?.slug) revalidatePath(`/articulos/${post.slug}`);
+  revalidatePath("/admin/comentarios");
+}
+
+export async function rejectComment(id: string) {
+  const supabase = await requireAdmin();
+  await supabase.from("comments").delete().eq("id", id);
+  revalidatePath("/admin/comentarios");
+}
+
 // ---------- Subidas (B-07) ----------
 // El servidor (con la sesión del admin) crea una URL firmada de un solo uso; el navegador sube
 // el archivo con ella sin necesitar la cookie de sesión.

@@ -1,9 +1,11 @@
 import Link from "next/link";
-import { authorName, KIND_LABEL, type LiveEntry, type Post, type Poll, type Stadium } from "@/lib/data";
+import { authorName, KIND_LABEL, type Comment, type LiveEntry, type Post, type Poll, type Stadium } from "@/lib/data";
 import { LiveFeed } from "@/components/LiveFeed";
 import { Cover, PostCard } from "@/components/PostCard";
 import { Avatar } from "@/components/Avatar";
 import { ShareButtons } from "@/components/ShareButtons";
+import { CommentList } from "@/components/CommentList";
+import { CommentForm } from "@/components/CommentForm";
 import { SaveButton } from "@/components/SaveButton";
 import { PollBox } from "@/components/PollBox";
 import { ViewTracker } from "@/components/ViewTracker";
@@ -22,6 +24,7 @@ export function ArticleView({
   stadium = null,
   preview = false,
   live = null,
+  comments = [],
 }: {
   post: Post;
   related?: Post[];
@@ -29,6 +32,7 @@ export function ArticleView({
   stadium?: Pick<Stadium, "slug" | "name"> | null;
   preview?: boolean;
   live?: LiveEntry[] | null;
+  comments?: Comment[];
 }) {
   // Los encabezados reciben un id para que la tabla de contenido (M-7) pueda enlazarlos.
   const { html: body, headings } = withHeadingIds(withEmbeds(cleanHtml(post.body_html)));
@@ -214,6 +218,12 @@ export function ArticleView({
               </Link>
             </p>
           </div>
+          {!preview && (
+            <div className="space-y-6 border-t border-neutral-200 pt-8">
+              <CommentList comments={comments} />
+              <CommentForm postId={post.id} />
+            </div>
+          )}
         </footer>
       </article>
 

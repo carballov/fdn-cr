@@ -112,7 +112,9 @@ export async function getPartido(id: string): Promise<Partido | null> {
     }
 
     const forma: Partido["forma"] = { home: [], away: [] };
-    for (const f of arr(obj(j.boxscore).lastFiveGames).map(obj)) {
+    // ESPN la entrega en el primer nivel; se acepta también dentro de boxscore por si cambia.
+    const ultimos = arr(j.lastFiveGames).length ? arr(j.lastFiveGames) : arr(obj(j.boxscore).lastFiveGames);
+    for (const f of ultimos.map(obj)) {
       const l = lado(str(obj(f.team).id));
       if (!l) continue;
       forma[l] = arr(f.events)

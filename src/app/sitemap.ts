@@ -1,3 +1,4 @@
+import { juegos } from "@/lib/juegos";
 import { secciones } from "@/lib/secciones";
 import type { MetadataRoute } from "next";
 import { getAuthors, getCategories, getPosts } from "@/lib/data";
@@ -14,6 +15,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${site.url}/videos`, lastModified: now, changeFrequency: "weekly", priority: 0.6 },
     { url: `${site.url}/liga-tica`, changeFrequency: "daily", priority: 0.8 },
     { url: `${site.url}/estadios`, changeFrequency: "weekly", priority: 0.6 },
+    { url: `${site.url}/juegos`, changeFrequency: "weekly", priority: 0.6 },
+    ...juegos.map((j) => ({ url: `${site.url}/juegos/${j.slug}`, changeFrequency: "weekly" as const, priority: 0.5 })),
     { url: `${site.url}/mas-futbol`, changeFrequency: "weekly", priority: 0.6 },
     ...secciones.flatMap((s) => [
       { url: `${site.url}/mas-futbol/${s.slug}`, changeFrequency: "weekly" as const, priority: 0.6 },

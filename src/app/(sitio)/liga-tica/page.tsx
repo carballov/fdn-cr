@@ -11,7 +11,7 @@ export const revalidate = 900;
 
 export const metadata: Metadata = {
   title: "Liga Tica: tabla, historia y noticias",
-  description: "Tabla de posiciones actualizada de la Primera División de Costa Rica, momentos históricos, trivia y las notas de FDN sobre la Liga Tica.",
+  description: "Tabla de posiciones actualizada de la Primera División de Costa Rica, momentos históricos y las notas de FDN sobre la Liga Tica.",
   alternates: { canonical: "/liga-tica" },
 };
 
@@ -24,7 +24,8 @@ export default async function LigaTica() {
       <nav aria-label="En esta página" className="mt-4 flex flex-wrap gap-2 text-sm font-semibold">
         <a href="#tabla" className="px-3 py-1.5 rounded-full border border-neutral-300 hover:border-rojo">Tabla</a>
         <a href="#partidos" className="px-3 py-1.5 rounded-full border border-neutral-300 hover:border-rojo">Partidos</a>
-        <a href="#historia" className="px-3 py-1.5 rounded-full border border-neutral-300 hover:border-rojo">Historia y trivia</a>
+        <a href="#historia" className="px-3 py-1.5 rounded-full border border-neutral-300 hover:border-rojo">Historia</a>
+        <Link href="/juegos" className="px-3 py-1.5 rounded-full border border-neutral-300 hover:border-rojo">Juegos</Link>
         <Link href="/estadios" className="px-3 py-1.5 rounded-full border border-neutral-300 hover:border-rojo">Estadios</Link>
         <Link href="/categoria/liga-tica" className="px-3 py-1.5 rounded-full border border-neutral-300 hover:border-rojo">Notas</Link>
       </nav>

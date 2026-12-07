@@ -33,7 +33,7 @@
     "server-only": "^0.0.1"
   },
   "devDependencies": {
-    "@tailwindcss/turbopack": "4.3.3",
+    "@tailwindcss/turbopack": "4.3.5",
     "@tailwindcss/typography": "^0.5.20",
     "@types/node": "^20",
     "@types/nodemailer": "^8.0.2",
@@ -43,7 +43,7 @@
     "axe-core": "^4.14.1",
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
-    "tailwindcss": "4.3.3",
+    "tailwindcss": "4.3.5",
     "tsx": "^4.23.15",
     "typescript": "^5"
   },
